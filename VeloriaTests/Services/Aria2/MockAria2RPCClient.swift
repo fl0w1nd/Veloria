@@ -1,0 +1,106 @@
+import Foundation
+@testable import Veloria
+
+/// Mock RPC client that records calls and returns preset responses.
+final class MockAria2RPCClient: Aria2RPCClientProtocol, @unchecked Sendable {
+    var addUriResult: String = "mock-gid-001"
+    var removeResult: String = "mock-gid-001"
+    var pauseResult: String = "mock-gid-001"
+    var unpauseResult: String = "mock-gid-001"
+    var tellStatusResult: Aria2TaskStatus?
+    var tellActiveResult: [Aria2TaskStatus] = []
+    var tellWaitingResult: [Aria2TaskStatus] = []
+    var tellStoppedResult: [Aria2TaskStatus] = []
+    var globalStatResult = Aria2GlobalStat(
+        downloadSpeed: "0", uploadSpeed: "0",
+        numActive: "0", numWaiting: "0",
+        numStopped: "0", numStoppedTotal: "0"
+    )
+    var versionResult = Aria2VersionInfo(version: "1.37.0", enabledFeatures: [])
+    var globalOptionResult: [String: String] = [:]
+    var changedOptions: [String: String] = [:]
+
+    private(set) var callLog: [String] = []
+    var shouldThrow: Error?
+
+    func call<T: Decodable & Sendable>(method: String, params: [Aria2Param]) async throws -> T {
+        callLog.append(method)
+        if let error = shouldThrow { throw error }
+        fatalError("Use typed methods instead")
+    }
+
+    func addUri(urls: [String], options: [String: String]) async throws -> String {
+        callLog.append("addUri")
+        if let error = shouldThrow { throw error }
+        return addUriResult
+    }
+
+    func remove(gid: String) async throws -> String {
+        callLog.append("remove")
+        if let error = shouldThrow { throw error }
+        return removeResult
+    }
+
+    func forceRemove(gid: String) async throws -> String {
+        callLog.append("forceRemove")
+        if let error = shouldThrow { throw error }
+        return removeResult
+    }
+
+    func pause(gid: String) async throws -> String {
+        callLog.append("pause")
+        if let error = shouldThrow { throw error }
+        return pauseResult
+    }
+
+    func unpause(gid: String) async throws -> String {
+        callLog.append("unpause")
+        if let error = shouldThrow { throw error }
+        return unpauseResult
+    }
+
+    func tellStatus(gid: String) async throws -> Aria2TaskStatus {
+        callLog.append("tellStatus")
+        if let error = shouldThrow { throw error }
+        guard let result = tellStatusResult else {
+            throw Aria2Error.invalidResponse("no mock data")
+        }
+        return result
+    }
+
+    func tellActive() async throws -> [Aria2TaskStatus] {
+        callLog.append("tellActive")
+        return tellActiveResult
+    }
+
+    func tellWaiting(offset: Int, count: Int) async throws -> [Aria2TaskStatus] {
+        callLog.append("tellWaiting")
+        return tellWaitingResult
+    }
+
+    func tellStopped(offset: Int, count: Int) async throws -> [Aria2TaskStatus] {
+        callLog.append("tellStopped")
+        return tellStoppedResult
+    }
+
+    func getGlobalStat() async throws -> Aria2GlobalStat {
+        callLog.append("getGlobalStat")
+        return globalStatResult
+    }
+
+    func changeGlobalOption(_ options: [String: String]) async throws {
+        callLog.append("changeGlobalOption")
+        changedOptions.merge(options) { _, new in new }
+    }
+
+    func getGlobalOption() async throws -> [String: String] {
+        callLog.append("getGlobalOption")
+        return globalOptionResult
+    }
+
+    func getVersion() async throws -> Aria2VersionInfo {
+        callLog.append("getVersion")
+        if let error = shouldThrow { throw error }
+        return versionResult
+    }
+}
