@@ -1,0 +1,82 @@
+import Testing
+import Foundation
+import SwiftData
+@testable import Veloria
+
+@Suite("AppSettings")
+@MainActor
+struct AppSettingsTests {
+    let container: ModelContainer
+    let context: ModelContext
+
+    init() throws {
+        let schema = Schema([AppSettings.self])
+        let config = ModelConfiguration(isStoredInMemoryOnly: true)
+        container = try ModelContainer(for: schema, configurations: [config])
+        context = ModelContext(container)
+    }
+
+    @Test("default values are sensible")
+    func defaults() {
+        let settings = AppSettings()
+        #expect(settings.maxConcurrentDownloads == 5)
+        #expect(settings.defaultConnectionCount == 8)
+        #expect(settings.autoRetryCount == 3)
+        #expect(settings.maxDownloadSpeed == 0)
+        #expect(settings.maxUploadSpeed == 0)
+        #expect(!settings.launchAtLogin)
+        #expect(settings.showNotificationOnComplete)
+        #expect(!settings.defaultSaveDirectory.isEmpty)
+        #expect(settings.rpcPort == 6800)
+    }
+
+    @Test("can persist and retrieve settings")
+    func persistence() throws {
+        let settings = AppSettings()
+        settings.maxConcurrentDownloads = 3
+        settings.defaultConnectionCount = 16
+        settings.maxDownloadSpeed = 1_048_576
+        settings.launchAtLogin = true
+        settings.proxyURL = "http://127.0.0.1:7890"
+
+        context.insert(settings)
+        try context.save()
+
+        let descriptor = FetchDescriptor<AppSettings>()
+        let fetched = try context.fetch(descriptor)
+        #expect(fetched.count == 1)
+
+        let s = fetched[0]
+        #expect(s.maxConcurrentDownloads == 3)
+        #expect(s.defaultConnectionCount == 16)
+        #expect(s.maxDownloadSpeed == 1_048_576)
+        #expect(s.launchAtLogin)
+        #expect(s.proxyURL == "http://127.0.0.1:7890")
+    }
+
+    @Test("singleton getter creates settings if none exist")
+    func singletonCreation() throws {
+        let settings = try AppSettings.current(in: context)
+        #expect(settings.maxConcurrentDownloads == 5)
+
+        let descriptor = FetchDescriptor<AppSettings>()
+        let count = try context.fetchCount(descriptor)
+        #expect(count == 1)
+    }
+
+    @Test("singleton getter returns existing settings")
+    func singletonReuse() throws {
+        let first = try AppSettings.current(in: context)
+        first.maxConcurrentDownloads = 10
+        try context.save()
+
+        let second = try AppSettings.current(in: context)
+        #expect(second.maxConcurrentDownloads == 10)
+    }
+
+    @Test("speed limit display formatting")
+    func speedFormatting() {
+        #expect(AppSettings.formatSpeed(0) == "无限制")
+        #expect(AppSettings.formatSpeed(1_048_576).contains("MB"))
+    }
+}
