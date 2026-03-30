@@ -1,19 +1,28 @@
 import SwiftUI
 import SwiftData
 
-/// Root view hosting the sidebar navigation and main download list.
+/// Root view hosting the sidebar navigation, main download list, and status bar.
 struct ContentView: View {
     @State private var selectedFilter: SidebarFilter = .all
     @State private var searchText = ""
+    @State private var selectedItems = Set<PersistentIdentifier>()
 
     var body: some View {
         NavigationSplitView {
             SidebarView(selection: $selectedFilter)
+                .navigationSplitViewColumnWidth(min: 180, ideal: 220, max: 280)
         } detail: {
-            DownloadListView(
-                filter: selectedFilter,
-                searchText: $searchText
-            )
+            VStack(spacing: 0) {
+                DownloadListView(
+                    filter: selectedFilter,
+                    searchText: $searchText,
+                    selectedItems: $selectedItems
+                )
+
+                Divider()
+
+                StatusBarView()
+            }
         }
         .searchable(
             text: $searchText,

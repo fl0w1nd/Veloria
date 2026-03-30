@@ -1,6 +1,6 @@
 import SwiftUI
 
-/// Compact badge showing download status with icon.
+/// Compact badge showing download status with icon and label.
 struct DownloadStatusBadge: View {
     let status: DownloadStatus
 
@@ -15,12 +15,11 @@ struct DownloadStatusBadge: View {
     }
 
     var body: some View {
-        Label {
-            Text(status.displayName)
-                .font(.caption)
-        } icon: {
+        HStack(spacing: 4) {
             Image(systemName: status.iconName)
-                .symbolRenderingMode(.multicolor)
+                .symbolRenderingMode(.hierarchical)
+                .font(.caption2)
+            Text(status.displayName)
                 .font(.caption)
         }
         .foregroundStyle(tintColor)

@@ -35,6 +35,7 @@
 		A7556021222987A9F827D36F /* Assets.xcassets in Resources */ = {isa = PBXBuildFile; fileRef = 8AAAB048778BC9AC87D1A5D6 /* Assets.xcassets */; };
 		ACE119EBE4E1AB87ED83FE66 /* MockAria2RPCClient.swift in Sources */ = {isa = PBXBuildFile; fileRef = AA9F4E9BB4AB64AF0AEE2328 /* MockAria2RPCClient.swift */; };
 		BF94EC1A4FDE5F6B880830BC /* FileTypeIconMapTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = EF627CE04BC3F80C1AC53EFE /* FileTypeIconMapTests.swift */; };
+		DCE8E83664F9F659600A7597 /* StatusBarView.swift in Sources */ = {isa = PBXBuildFile; fileRef = A0E05A54E9D8680BD9721289 /* StatusBarView.swift */; };
 		E3FC9D28B3EB2FC2963097B6 /* Aria2ProcessManagerTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 9F9481A06967BCF1F1424801 /* Aria2ProcessManagerTests.swift */; };
 		EAA8CABF8C51988E5E92CDBB /* FileTypeIcon.swift in Sources */ = {isa = PBXBuildFile; fileRef = A3DAAA7AF0FEA346131D63F9 /* FileTypeIcon.swift */; };
 		EFA8FF447E6F6CE6D1D5C253 /* CategoryManagerTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = F4C5D375C2C46D757C5AD42B /* CategoryManagerTests.swift */; };
@@ -79,6 +80,7 @@
 		97B9973F74AB06A11529D787 /* Aria2StatusPoller.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Aria2StatusPoller.swift; sourceTree = "<group>"; };
 		988C80A2085722C084DCA8FE /* VeloriaTests.xctest */ = {isa = PBXFileReference; explicitFileType = wrapper.cfbundle; includeInIndex = 0; path = VeloriaTests.xctest; sourceTree = BUILT_PRODUCTS_DIR; };
 		9F9481A06967BCF1F1424801 /* Aria2ProcessManagerTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Aria2ProcessManagerTests.swift; sourceTree = "<group>"; };
+		A0E05A54E9D8680BD9721289 /* StatusBarView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = StatusBarView.swift; sourceTree = "<group>"; };
 		A1941ED255614B4754F2A084 /* Aria2Error.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Aria2Error.swift; sourceTree = "<group>"; };
 		A3DAAA7AF0FEA346131D63F9 /* FileTypeIcon.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = FileTypeIcon.swift; sourceTree = "<group>"; };
 		AA9F4E9BB4AB64AF0AEE2328 /* MockAria2RPCClient.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MockAria2RPCClient.swift; sourceTree = "<group>"; };
@@ -293,6 +295,7 @@
 				5DFF0CDD2A223CAD73F29583 /* DownloadRowView.swift */,
 				D2CDB606ADEB4D0C2E95A341 /* DownloadStatusBadge.swift */,
 				A3DAAA7AF0FEA346131D63F9 /* FileTypeIcon.swift */,
+				A0E05A54E9D8680BD9721289 /* StatusBarView.swift */,
 			);
 			path = Components;
 			sourceTree = "<group>";
@@ -453,6 +456,7 @@
 				481A4F14AE9A702E1D3E11A0 /* MenuBarView.swift in Sources */,
 				85B34308C0A184B0B93003D4 /* SidebarFilter.swift in Sources */,
 				56F2767E1E4116B9EAAF9BE9 /* SidebarView.swift in Sources */,
+				DCE8E83664F9F659600A7597 /* StatusBarView.swift in Sources */,
 				5A0A22B31303BBBAF8D43856 /* VeloriaApp.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
