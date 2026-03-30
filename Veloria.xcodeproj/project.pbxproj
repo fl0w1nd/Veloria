@@ -7,23 +7,36 @@
 	objects = {
 
 /* Begin PBXBuildFile section */
+		001217B03E6E41D29BD7EFD2 /* MockAria2RPCTransport.swift in Sources */ = {isa = PBXBuildFile; fileRef = EA06F50EB7D9CB738025A014 /* MockAria2RPCTransport.swift */; };
 		0BD0DEB52B52589D21A313D8 /* ContentView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 2A0A3268A0582E3CC0D7BD36 /* ContentView.swift */; };
+		1E4F7BF4D74EDC07D53E058A /* Aria2RPCClientProtocol.swift in Sources */ = {isa = PBXBuildFile; fileRef = 38F387A5AD4DF40BE7E6454F /* Aria2RPCClientProtocol.swift */; };
+		214FE56432E7D866081D0266 /* Aria2ProcessManager.swift in Sources */ = {isa = PBXBuildFile; fileRef = 95AE987A0DA4366670A8D5ED /* Aria2ProcessManager.swift */; };
 		261EAF42FFA254E32B34F1D5 /* DownloadCategory.swift in Sources */ = {isa = PBXBuildFile; fileRef = 887114E7253A3DEAB8BD428D /* DownloadCategory.swift */; };
 		3CD523FEB9C6DA946AD1CD86 /* DownloadCategoryTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 0B3EF8E2987721B090236188 /* DownloadCategoryTests.swift */; };
 		481A4F14AE9A702E1D3E11A0 /* MenuBarView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 6829ABA89A2DC1CF901E7C06 /* MenuBarView.swift */; };
 		4DF58261D4CB4BA882BA7186 /* DownloadListView.swift in Sources */ = {isa = PBXBuildFile; fileRef = E5FACE7F4C8956985D646CFA /* DownloadListView.swift */; };
 		56F2767E1E4116B9EAAF9BE9 /* SidebarView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 0A1AA4E894C3748091C3D6D7 /* SidebarView.swift */; };
 		5A0A22B31303BBBAF8D43856 /* VeloriaApp.swift in Sources */ = {isa = PBXBuildFile; fileRef = 438B89F7BA1453532AF16B70 /* VeloriaApp.swift */; };
+		5FCAFB6551C50B6DF2DA1465 /* Aria2Models.swift in Sources */ = {isa = PBXBuildFile; fileRef = FDE59FC553A7212496A42A29 /* Aria2Models.swift */; };
 		6257A7C62A90DEF8691AE880 /* DownloadRowView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 5DFF0CDD2A223CAD73F29583 /* DownloadRowView.swift */; };
 		6C48822D931078B40B369C5C /* Localizable.xcstrings in Resources */ = {isa = PBXBuildFile; fileRef = 8D701E81D4889FFEC78AB72B /* Localizable.xcstrings */; };
+		752576499531A9B8D98A8942 /* Aria2RPCClient.swift in Sources */ = {isa = PBXBuildFile; fileRef = ED10828A41474ACD3AF0A0A3 /* Aria2RPCClient.swift */; };
+		7BB2E98CD4A55E031E7CACA8 /* libintl.8.dylib in Resources */ = {isa = PBXBuildFile; fileRef = 5027C8640BF3ADF45F5430E1 /* libintl.8.dylib */; };
+		7EB67F8B842F89D9768EDE0C /* Aria2RPCClientTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 94A33C7498F20812BF0CE5CA /* Aria2RPCClientTests.swift */; };
 		81BA38A86D91C061252A742B /* ByteCountFormatter+Extensions.swift in Sources */ = {isa = PBXBuildFile; fileRef = FD52AAA748D9EFBFE084F73B /* ByteCountFormatter+Extensions.swift */; };
 		85B34308C0A184B0B93003D4 /* SidebarFilter.swift in Sources */ = {isa = PBXBuildFile; fileRef = 533A63C34A16C441BF3BECB5 /* SidebarFilter.swift */; };
+		996DE5FA70B881AED0EB7C30 /* libsqlite3.dylib in Resources */ = {isa = PBXBuildFile; fileRef = 8721CBBB0DEE67A4DB13F415 /* libsqlite3.dylib */; };
+		9C683412E595ECDF723259E5 /* libssh2.1.dylib in Resources */ = {isa = PBXBuildFile; fileRef = F201CE9601392C46067ED0EB /* libssh2.1.dylib */; };
+		A38296A63AECE1E368376A9B /* Aria2RPCTransportProtocol.swift in Sources */ = {isa = PBXBuildFile; fileRef = 74CC46F6E6B7F10C25344419 /* Aria2RPCTransportProtocol.swift */; };
 		A747B5711C38088F3027505C /* DownloadItemTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 78C825A527828EA4D057E381 /* DownloadItemTests.swift */; };
 		A7556021222987A9F827D36F /* Assets.xcassets in Resources */ = {isa = PBXBuildFile; fileRef = 8AAAB048778BC9AC87D1A5D6 /* Assets.xcassets */; };
 		BF94EC1A4FDE5F6B880830BC /* FileTypeIconMapTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = EF627CE04BC3F80C1AC53EFE /* FileTypeIconMapTests.swift */; };
+		E3FC9D28B3EB2FC2963097B6 /* Aria2ProcessManagerTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 9F9481A06967BCF1F1424801 /* Aria2ProcessManagerTests.swift */; };
 		EAA8CABF8C51988E5E92CDBB /* FileTypeIcon.swift in Sources */ = {isa = PBXBuildFile; fileRef = A3DAAA7AF0FEA346131D63F9 /* FileTypeIcon.swift */; };
 		EFE0911235159AE4381AE30F /* DownloadStatusBadge.swift in Sources */ = {isa = PBXBuildFile; fileRef = D2CDB606ADEB4D0C2E95A341 /* DownloadStatusBadge.swift */; };
+		F214513F98C244BCFB6CC446 /* Aria2StatusPoller.swift in Sources */ = {isa = PBXBuildFile; fileRef = 97B9973F74AB06A11529D787 /* Aria2StatusPoller.swift */; };
 		FA1D7C2D9D9E2B61F259E546 /* DownloadItem.swift in Sources */ = {isa = PBXBuildFile; fileRef = FA5480E7BF65E6D683353151 /* DownloadItem.swift */; };
+		FFC7EF66A443ECC80D5D260D /* Aria2Error.swift in Sources */ = {isa = PBXBuildFile; fileRef = A1941ED255614B4754F2A084 /* Aria2Error.swift */; };
 /* End PBXBuildFile section */
 
 /* Begin PBXContainerItemProxy section */
@@ -40,24 +53,38 @@
 		0A1AA4E894C3748091C3D6D7 /* SidebarView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SidebarView.swift; sourceTree = "<group>"; };
 		0B3EF8E2987721B090236188 /* DownloadCategoryTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DownloadCategoryTests.swift; sourceTree = "<group>"; };
 		2A0A3268A0582E3CC0D7BD36 /* ContentView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ContentView.swift; sourceTree = "<group>"; };
+		38F387A5AD4DF40BE7E6454F /* Aria2RPCClientProtocol.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Aria2RPCClientProtocol.swift; sourceTree = "<group>"; };
 		438B89F7BA1453532AF16B70 /* VeloriaApp.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = VeloriaApp.swift; sourceTree = "<group>"; };
+		4C66F84EF51FFF507C90A322 /* aria2c */ = {isa = PBXFileReference; path = aria2c; sourceTree = "<group>"; };
+		5027C8640BF3ADF45F5430E1 /* libintl.8.dylib */ = {isa = PBXFileReference; lastKnownFileType = "compiled.mach-o.dylib"; path = libintl.8.dylib; sourceTree = "<group>"; };
 		533A63C34A16C441BF3BECB5 /* SidebarFilter.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SidebarFilter.swift; sourceTree = "<group>"; };
 		5DFF0CDD2A223CAD73F29583 /* DownloadRowView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DownloadRowView.swift; sourceTree = "<group>"; };
 		63BA84E5DED839CEB4276CC6 /* Info.plist */ = {isa = PBXFileReference; lastKnownFileType = text.plist; path = Info.plist; sourceTree = "<group>"; };
 		6829ABA89A2DC1CF901E7C06 /* MenuBarView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MenuBarView.swift; sourceTree = "<group>"; };
+		74CC46F6E6B7F10C25344419 /* Aria2RPCTransportProtocol.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Aria2RPCTransportProtocol.swift; sourceTree = "<group>"; };
 		78C825A527828EA4D057E381 /* DownloadItemTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DownloadItemTests.swift; sourceTree = "<group>"; };
+		8721CBBB0DEE67A4DB13F415 /* libsqlite3.dylib */ = {isa = PBXFileReference; lastKnownFileType = "compiled.mach-o.dylib"; path = libsqlite3.dylib; sourceTree = "<group>"; };
 		887114E7253A3DEAB8BD428D /* DownloadCategory.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DownloadCategory.swift; sourceTree = "<group>"; };
 		8AAAB048778BC9AC87D1A5D6 /* Assets.xcassets */ = {isa = PBXFileReference; lastKnownFileType = folder.assetcatalog; path = Assets.xcassets; sourceTree = "<group>"; };
 		8D701E81D4889FFEC78AB72B /* Localizable.xcstrings */ = {isa = PBXFileReference; lastKnownFileType = text.json.xcstrings; path = Localizable.xcstrings; sourceTree = "<group>"; };
+		94A33C7498F20812BF0CE5CA /* Aria2RPCClientTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Aria2RPCClientTests.swift; sourceTree = "<group>"; };
+		95AE987A0DA4366670A8D5ED /* Aria2ProcessManager.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Aria2ProcessManager.swift; sourceTree = "<group>"; };
+		97B9973F74AB06A11529D787 /* Aria2StatusPoller.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Aria2StatusPoller.swift; sourceTree = "<group>"; };
 		988C80A2085722C084DCA8FE /* VeloriaTests.xctest */ = {isa = PBXFileReference; explicitFileType = wrapper.cfbundle; includeInIndex = 0; path = VeloriaTests.xctest; sourceTree = BUILT_PRODUCTS_DIR; };
+		9F9481A06967BCF1F1424801 /* Aria2ProcessManagerTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Aria2ProcessManagerTests.swift; sourceTree = "<group>"; };
+		A1941ED255614B4754F2A084 /* Aria2Error.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Aria2Error.swift; sourceTree = "<group>"; };
 		A3DAAA7AF0FEA346131D63F9 /* FileTypeIcon.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = FileTypeIcon.swift; sourceTree = "<group>"; };
 		D2CDB606ADEB4D0C2E95A341 /* DownloadStatusBadge.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DownloadStatusBadge.swift; sourceTree = "<group>"; };
 		DA331B3AD5FB0C1B7E1FD903 /* Veloria.entitlements */ = {isa = PBXFileReference; lastKnownFileType = text.plist.entitlements; path = Veloria.entitlements; sourceTree = "<group>"; };
 		E5FACE7F4C8956985D646CFA /* DownloadListView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DownloadListView.swift; sourceTree = "<group>"; };
+		EA06F50EB7D9CB738025A014 /* MockAria2RPCTransport.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MockAria2RPCTransport.swift; sourceTree = "<group>"; };
+		ED10828A41474ACD3AF0A0A3 /* Aria2RPCClient.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Aria2RPCClient.swift; sourceTree = "<group>"; };
 		EF627CE04BC3F80C1AC53EFE /* FileTypeIconMapTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = FileTypeIconMapTests.swift; sourceTree = "<group>"; };
 		F0CAA669BD7798436D66D9A3 /* Veloria.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = Veloria.app; sourceTree = BUILT_PRODUCTS_DIR; };
+		F201CE9601392C46067ED0EB /* libssh2.1.dylib */ = {isa = PBXFileReference; lastKnownFileType = "compiled.mach-o.dylib"; path = libssh2.1.dylib; sourceTree = "<group>"; };
 		FA5480E7BF65E6D683353151 /* DownloadItem.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DownloadItem.swift; sourceTree = "<group>"; };
 		FD52AAA748D9EFBFE084F73B /* ByteCountFormatter+Extensions.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "ByteCountFormatter+Extensions.swift"; sourceTree = "<group>"; };
+		FDE59FC553A7212496A42A29 /* Aria2Models.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Aria2Models.swift; sourceTree = "<group>"; };
 /* End PBXFileReference section */
 
 /* Begin PBXGroup section */
@@ -124,6 +151,9 @@
 		4710521A4674FBE7EF9DAB98 /* Aria2 */ = {
 			isa = PBXGroup;
 			children = (
+				9F9481A06967BCF1F1424801 /* Aria2ProcessManagerTests.swift */,
+				94A33C7498F20812BF0CE5CA /* Aria2RPCClientTests.swift */,
+				EA06F50EB7D9CB738025A014 /* MockAria2RPCTransport.swift */,
 			);
 			path = Aria2;
 			sourceTree = "<group>";
@@ -184,6 +214,10 @@
 		7341112B48C337240827A8EA /* Binaries */ = {
 			isa = PBXGroup;
 			children = (
+				4C66F84EF51FFF507C90A322 /* aria2c */,
+				5027C8640BF3ADF45F5430E1 /* libintl.8.dylib */,
+				8721CBBB0DEE67A4DB13F415 /* libsqlite3.dylib */,
+				F201CE9601392C46067ED0EB /* libssh2.1.dylib */,
 			);
 			path = Binaries;
 			sourceTree = "<group>";
@@ -229,6 +263,13 @@
 		AF99B6FAEDA665E6D5D45D57 /* Aria2 */ = {
 			isa = PBXGroup;
 			children = (
+				A1941ED255614B4754F2A084 /* Aria2Error.swift */,
+				FDE59FC553A7212496A42A29 /* Aria2Models.swift */,
+				95AE987A0DA4366670A8D5ED /* Aria2ProcessManager.swift */,
+				ED10828A41474ACD3AF0A0A3 /* Aria2RPCClient.swift */,
+				38F387A5AD4DF40BE7E6454F /* Aria2RPCClientProtocol.swift */,
+				74CC46F6E6B7F10C25344419 /* Aria2RPCTransportProtocol.swift */,
+				97B9973F74AB06A11529D787 /* Aria2StatusPoller.swift */,
 			);
 			path = Aria2;
 			sourceTree = "<group>";
@@ -364,6 +405,9 @@
 			files = (
 				A7556021222987A9F827D36F /* Assets.xcassets in Resources */,
 				6C48822D931078B40B369C5C /* Localizable.xcstrings in Resources */,
+				7BB2E98CD4A55E031E7CACA8 /* libintl.8.dylib in Resources */,
+				996DE5FA70B881AED0EB7C30 /* libsqlite3.dylib in Resources */,
+				9C683412E595ECDF723259E5 /* libssh2.1.dylib in Resources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -374,6 +418,13 @@
 			isa = PBXSourcesBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
+				FFC7EF66A443ECC80D5D260D /* Aria2Error.swift in Sources */,
+				5FCAFB6551C50B6DF2DA1465 /* Aria2Models.swift in Sources */,
+				214FE56432E7D866081D0266 /* Aria2ProcessManager.swift in Sources */,
+				752576499531A9B8D98A8942 /* Aria2RPCClient.swift in Sources */,
+				1E4F7BF4D74EDC07D53E058A /* Aria2RPCClientProtocol.swift in Sources */,
+				A38296A63AECE1E368376A9B /* Aria2RPCTransportProtocol.swift in Sources */,
+				F214513F98C244BCFB6CC446 /* Aria2StatusPoller.swift in Sources */,
 				81BA38A86D91C061252A742B /* ByteCountFormatter+Extensions.swift in Sources */,
 				0BD0DEB52B52589D21A313D8 /* ContentView.swift in Sources */,
 				261EAF42FFA254E32B34F1D5 /* DownloadCategory.swift in Sources */,
@@ -393,9 +444,12 @@
 			isa = PBXSourcesBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
+				E3FC9D28B3EB2FC2963097B6 /* Aria2ProcessManagerTests.swift in Sources */,
+				7EB67F8B842F89D9768EDE0C /* Aria2RPCClientTests.swift in Sources */,
 				3CD523FEB9C6DA946AD1CD86 /* DownloadCategoryTests.swift in Sources */,
 				A747B5711C38088F3027505C /* DownloadItemTests.swift in Sources */,
 				BF94EC1A4FDE5F6B880830BC /* FileTypeIconMapTests.swift in Sources */,
+				001217B03E6E41D29BD7EFD2 /* MockAria2RPCTransport.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
