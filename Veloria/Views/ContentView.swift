@@ -15,17 +15,6 @@ struct ContentView: View {
     @Environment(\.modelContext) private var modelContext
     @Environment(DownloadService.self) private var downloadService
     @Environment(DownloadFlowViewModel.self) private var flowViewModel
-    @Query(sort: \DownloadItem.createdAt, order: .reverse) private var allItems: [DownloadItem]
-
-    /// Resolve the single-selected DownloadItem's aria2 GID for detail view.
-    private var selectedSingleGID: String? {
-        guard selectedItems.count == 1,
-              let id = selectedItems.first,
-              let item = allItems.first(where: { $0.id == id }),
-              let gid = item.aria2Gid
-        else { return nil }
-        return gid
-    }
 
     var body: some View {
         NavigationSplitView {
@@ -38,14 +27,24 @@ struct ContentView: View {
                     searchText: $searchText,
                     selectedItems: $selectedItems,
                     showAddDownload: $showAddDownload,
-                    showBatchAdd: $showBatchAdd
+                    showBatchAdd: $showBatchAdd,
+                    onItemClick: { itemID in
+                        selectedItems = [itemID]
+                        guard showFlowPanel else { return }
+                        flowViewModel.showTask(for: itemID, modelContext: modelContext)
+                    },
+                    onBackgroundClick: {
+                        selectedItems.removeAll()
+                        guard showFlowPanel else { return }
+                        flowViewModel.showGlobal()
+                    }
                 )
                 .frame(maxHeight: .infinity)
 
                 if showFlowPanel {
                     Divider()
 
-                    DownloadFlowPanel(selectedGID: selectedSingleGID)
+                    DownloadFlowPanel()
                         .transition(.move(edge: .bottom).combined(with: .opacity))
                 }
 
@@ -56,9 +55,21 @@ struct ContentView: View {
             .onChange(of: downloadService.snapshotVersion) {
                 if let snapshot = downloadService.latestSnapshot {
                     flowViewModel.ingestSnapshot(snapshot)
+                    if showFlowPanel {
+                        flowViewModel.refreshSelection(modelContext: modelContext)
+                    }
                 } else {
                     flowViewModel.handleDisconnect()
                 }
+            }
+            .onAppear {
+                flowViewModel.isPanelVisible = showFlowPanel
+                flowViewModel.refreshSelection(modelContext: modelContext)
+                flowViewModel.handleSelectionChange(selectedItems, modelContext: modelContext)
+            }
+            .onChange(of: selectedItems) { _, newSelection in
+                guard showFlowPanel else { return }
+                flowViewModel.handleSelectionChange(newSelection, modelContext: modelContext)
             }
         }
         .searchable(
@@ -105,8 +116,15 @@ struct ContentView: View {
         .onReceive(NotificationCenter.default.publisher(for: .toggleFlowPanel)) { _ in
             withAnimation(.easeInOut(duration: 0.25)) {
                 showFlowPanel.toggle()
-                flowViewModel.isPanelVisible = showFlowPanel
             }
+            flowViewModel.isPanelVisible = showFlowPanel
+            if showFlowPanel {
+                flowViewModel.refreshSelection(modelContext: modelContext)
+                flowViewModel.handleSelectionChange(selectedItems, modelContext: modelContext)
+            }
+        }
+        .onDisappear {
+            flowViewModel.isPanelVisible = false
         }
         .overlay {
             if isDropTargeted {

@@ -22,9 +22,11 @@ final class MockAria2RPCClient: Aria2RPCClientProtocol, @unchecked Sendable {
     var getServersResult: [Aria2ServerList] = []
     var globalOptionResult: [String: String] = [:]
     var changedOptions: [String: String] = [:]
+    var tellStatusHandler: (@Sendable (String) async throws -> Aria2TaskStatus)?
 
     private(set) var callLog: [String] = []
     var shouldThrow: Error?
+    var tellStatusError: Error?
 
     func call<T: Decodable & Sendable>(method: String, params: [Aria2Param]) async throws -> T {
         callLog.append(method)
@@ -69,6 +71,10 @@ final class MockAria2RPCClient: Aria2RPCClientProtocol, @unchecked Sendable {
 
     func tellStatus(gid: String) async throws -> Aria2TaskStatus {
         callLog.append("tellStatus")
+        if let tellStatusHandler {
+            return try await tellStatusHandler(gid)
+        }
+        if let error = tellStatusError { throw error }
         if let error = shouldThrow { throw error }
         guard let result = tellStatusResult else {
             throw Aria2Error.invalidResponse("no mock data")

@@ -1,3 +1,4 @@
+import AppKit
 import SwiftUI
 import SwiftData
 
@@ -8,8 +9,9 @@ struct DownloadListView: View {
     @Binding var selectedItems: Set<UUID>
     @Binding var showAddDownload: Bool
     @Binding var showBatchAdd: Bool
+    let onItemClick: (UUID) -> Void
+    let onBackgroundClick: () -> Void
     @Query(sort: \DownloadItem.createdAt, order: .reverse) private var allItems: [DownloadItem]
-    @Environment(\.modelContext) private var modelContext
     @Environment(DownloadService.self) private var downloadService
     @State private var errorMessage: String?
     @State private var pendingDeleteItems: [DownloadItem] = []
@@ -128,6 +130,13 @@ struct DownloadListView: View {
             ForEach(filteredItems) { item in
                 TableRow(item)
             }
+        }
+        .background {
+            TableClickObserver(
+                rowIDs: filteredItems.map(\.id),
+                onItemClick: onItemClick,
+                onBackgroundClick: onBackgroundClick
+            )
         }
         .tableStyle(.bordered(alternatesRowBackgrounds: true))
         .contextMenu(forSelectionType: UUID.self) { ids in
@@ -334,6 +343,118 @@ struct DownloadListView: View {
             }
             .help(String(localized: "删除选中项"))
             .disabled(selectedItems.isEmpty)
+        }
+    }
+}
+
+private struct TableClickObserver: NSViewRepresentable {
+    let rowIDs: [UUID]
+    let onItemClick: (UUID) -> Void
+    let onBackgroundClick: () -> Void
+
+    func makeCoordinator() -> Coordinator {
+        Coordinator(onItemClick: onItemClick, onBackgroundClick: onBackgroundClick)
+    }
+
+    func makeNSView(context: Context) -> NSView {
+        NSView()
+    }
+
+    func updateNSView(_ nsView: NSView, context: Context) {
+        context.coordinator.rowIDs = rowIDs
+        context.coordinator.onItemClick = onItemClick
+        context.coordinator.onBackgroundClick = onBackgroundClick
+        DispatchQueue.main.async {
+            context.coordinator.attach(to: nsView)
+        }
+    }
+
+    @MainActor
+    final class Coordinator: NSObject, NSGestureRecognizerDelegate {
+        var rowIDs: [UUID] = []
+        var onItemClick: (UUID) -> Void
+        var onBackgroundClick: () -> Void
+
+        private weak var observedClipView: NSClipView?
+        private weak var tableView: NSTableView?
+        private lazy var recognizer: NSClickGestureRecognizer = {
+            let recognizer = NSClickGestureRecognizer(target: self, action: #selector(handleClick(_:)))
+            recognizer.delegate = self
+            recognizer.buttonMask = 0x1
+            return recognizer
+        }()
+
+        init(onItemClick: @escaping (UUID) -> Void, onBackgroundClick: @escaping () -> Void) {
+            self.onItemClick = onItemClick
+            self.onBackgroundClick = onBackgroundClick
+        }
+
+        func attach(to view: NSView) {
+            guard let scrollView = enclosingScrollView(from: view),
+                  let tableView = scrollView.documentView as? NSTableView
+            else {
+                return
+            }
+
+            // SwiftUI Table selection is reliable for keyboard/programmatic changes,
+            // but physical pointer clicks can miss or reorder selection callbacks.
+            // Observe hit-testing at the AppKit table boundary so row clicks and
+            // background clicks always produce explicit panel navigation intents.
+            let clipView = scrollView.contentView
+            guard observedClipView !== clipView else {
+                self.tableView = tableView
+                return
+            }
+
+            observedClipView?.removeGestureRecognizer(recognizer)
+            clipView.addGestureRecognizer(recognizer)
+            observedClipView = clipView
+            self.tableView = tableView
+        }
+
+        func gestureRecognizer(_ gestureRecognizer: NSGestureRecognizer, shouldRecognizeSimultaneouslyWith otherGestureRecognizer: NSGestureRecognizer) -> Bool {
+            true
+        }
+
+        @objc private func handleClick(_ recognizer: NSClickGestureRecognizer) {
+            guard let observedClipView, let tableView else { return }
+
+            let locationInClipView = recognizer.location(in: observedClipView)
+            let locationInTable = tableView.convert(locationInClipView, from: observedClipView)
+            let row = tableView.row(at: locationInTable)
+
+            guard row >= 0, row < rowIDs.count else {
+                onBackgroundClick()
+                return
+            }
+
+            onItemClick(rowIDs[row])
+        }
+
+        private func enclosingScrollView(from view: NSView) -> NSScrollView? {
+            var current: NSView? = view
+            while let candidate = current {
+                if let scrollView = findScrollView(in: candidate) {
+                    return scrollView
+                }
+                current = candidate.superview
+            }
+            return nil
+        }
+
+        private func findScrollView(in root: NSView) -> NSScrollView? {
+            if let scrollView = root as? NSScrollView,
+               scrollView.documentView is NSTableView {
+                return scrollView
+            }
+
+            for subview in root.subviews {
+                if let match = findScrollView(in: subview) {
+                    return match
+                }
+            }
+
+            return nil
         }
     }
 }

@@ -151,18 +151,16 @@ struct TaskDetailFlowView: View {
 
             ScrollView(.vertical, showsIndicators: false) {
                 LazyVStack(alignment: .leading, spacing: 2) {
-                    if let serverLists = viewModel.taskDetail?.servers {
+                    if !serverLists.isEmpty {
                         ForEach(serverLists, id: \.index) { list in
                             ForEach(Array(list.servers.enumerated()), id: \.offset) { _, server in
                                 serverRow(server)
                             }
                         }
-                    }
-
-                    if let uris = viewModel.taskDetail?.uris, !uris.isEmpty {
-                        ForEach(Array(uris.enumerated()), id: \.offset) { _, uri in
-                            uriRow(uri)
-                        }
+                    } else {
+                        Text(String(localized: "无来源信息"))
+                            .font(.caption2)
+                            .foregroundStyle(.tertiary)
                     }
                 }
             }
@@ -171,9 +169,11 @@ struct TaskDetailFlowView: View {
     }
 
     private func serverRow(_ server: Aria2ServerInfo) -> some View {
-        HStack(spacing: 4) {
+        let isActive = status?.downloadStatus == .downloading
+
+        return HStack(spacing: 4) {
             Circle()
-                .fill(Color.green)
+                .fill(isActive && server.speed > 0 ? Color.green : Color.gray)
                 .frame(width: 5, height: 5)
             Text(domainFrom(server.currentUri))
                 .font(.caption2)
@@ -181,29 +181,16 @@ struct TaskDetailFlowView: View {
                 .truncationMode(.middle)
                 .help(server.currentUri)
             Spacer()
-            Text(ByteCountFormatter.formattedSpeed(server.speed))
-                .font(.caption2)
-                .monospacedDigit()
-                .foregroundStyle(.blue)
-        }
-    }
-
-    private func uriRow(_ uri: Aria2URI) -> some View {
-        HStack(spacing: 4) {
-            Circle()
-                .fill(uri.status == "used" ? Color.green : Color.gray)
-                .frame(width: 5, height: 5)
-            Text(domainFrom(uri.uri))
-                .font(.caption2)
-                .lineLimit(1)
-                .truncationMode(.middle)
-                .help(uri.uri)
-            Spacer()
-            Text(uri.status == "used"
-                 ? String(localized: "使用中")
-                 : String(localized: "备用"))
-                .font(.caption2)
-                .foregroundStyle(.secondary)
+            if isActive {
+                Text(ByteCountFormatter.formattedSpeed(server.speed))
+                    .font(.caption2)
+                    .monospacedDigit()
+                    .foregroundStyle(.blue)
+            } else {
+                Text(String(localized: "已暂停"))
+                    .font(.caption2)
+                    .foregroundStyle(.secondary)
+            }
         }
     }
 
@@ -298,7 +285,7 @@ struct TaskDetailFlowView: View {
 
     private var fileName: String {
         guard let file = status?.files?.first, !file.path.isEmpty else {
-            return status?.gid ?? "—"
+            return viewModel.selectedTaskTitle ?? status?.gid ?? "—"
         }
         return (file.path as NSString).lastPathComponent
     }
@@ -314,6 +301,13 @@ struct TaskDetailFlowView: View {
             return domainFrom(uri.uri)
         }
         return nil
+    }
+
+    /// Server connection lists — only from getServers data (or its cache).
+    /// Never falls back to getUris because URI "used"/"waiting" semantics
+    /// are unrelated to active connections and produce misleading labels.
+    private var serverLists: [Aria2ServerList] {
+        viewModel.taskDetail?.servers.filter { !$0.servers.isEmpty } ?? []
     }
 
     private func domainFrom(_ urlString: String) -> String {
