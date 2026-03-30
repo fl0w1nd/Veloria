@@ -114,6 +114,27 @@ struct Aria2BTName: Decodable, Sendable {
     let name: String?
 }
 
+/// Per-file URI list returned by aria2.getUris.
+struct Aria2FileURIs: Decodable, Sendable {
+    let index: String
+    let uris: [Aria2URI]
+}
+
+/// Per-file server list returned by aria2.getServers.
+struct Aria2ServerList: Decodable, Sendable {
+    let index: String
+    let servers: [Aria2ServerInfo]
+}
+
+/// Individual server connection info within a download.
+struct Aria2ServerInfo: Decodable, Sendable {
+    let uri: String
+    let currentUri: String
+    let downloadSpeed: String
+
+    var speed: Int64 { Int64(downloadSpeed) ?? 0 }
+}
+
 /// Global statistics from aria2.
 struct Aria2GlobalStat: Decodable, Sendable {
     let downloadSpeed: String

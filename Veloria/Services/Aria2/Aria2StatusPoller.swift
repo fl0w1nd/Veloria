@@ -16,7 +16,7 @@ actor Aria2StatusPoller {
 
     init(
         client: Aria2RPCClientProtocol,
-        interval: TimeInterval = 1.0
+        interval: TimeInterval = 0.5
     ) {
         self.client = client
         self.interval = interval
@@ -71,6 +71,7 @@ actor Aria2StatusPoller {
             async let globalStat = client.getGlobalStat()
 
             let snapshot = Aria2PollSnapshot(
+                timestamp: Date(),
                 activeTasks: try await active,
                 waitingTasks: try await waiting,
                 stoppedTasks: try await stopped,
@@ -90,6 +91,7 @@ actor Aria2StatusPoller {
 
 /// Snapshot of aria2 state at a point in time.
 struct Aria2PollSnapshot: Sendable {
+    let timestamp: Date
     let activeTasks: [Aria2TaskStatus]
     let waitingTasks: [Aria2TaskStatus]
     let stoppedTasks: [Aria2TaskStatus]

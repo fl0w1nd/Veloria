@@ -103,6 +103,18 @@ final class Aria2RPCClient: Aria2RPCClientProtocol, @unchecked Sendable {
         )
     }
 
+    func getFiles(gid: String) async throws -> [Aria2File] {
+        try await call(method: "aria2.getFiles", params: [.string(gid)])
+    }
+
+    func getUris(gid: String) async throws -> [Aria2URI] {
+        try await call(method: "aria2.getUris", params: [.string(gid)])
+    }
+
+    func getServers(gid: String) async throws -> [Aria2ServerList] {
+        try await call(method: "aria2.getServers", params: [.string(gid)])
+    }
+
     // MARK: - Global
 
     func getGlobalStat() async throws -> Aria2GlobalStat {

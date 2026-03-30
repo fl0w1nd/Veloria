@@ -5,6 +5,7 @@ import SwiftData
 struct VeloriaApp: App {
     private let modelContainer: ModelContainer
     @State private var downloadService: DownloadService
+    @State private var flowViewModel: DownloadFlowViewModel
 
     init() {
         do {
@@ -47,6 +48,7 @@ struct VeloriaApp: App {
                 processManager: processManager,
                 modelContext: container.mainContext
             )
+            flowViewModel = DownloadFlowViewModel(rpcClient: rpcClient)
         } catch {
             fatalError("Failed to initialize SwiftData: \(error)")
         }
@@ -56,6 +58,7 @@ struct VeloriaApp: App {
         WindowGroup {
             ContentView()
                 .environment(downloadService)
+                .environment(flowViewModel)
                 .task {
                     await bootstrapServices()
                 }
@@ -82,6 +85,15 @@ struct VeloriaApp: App {
                     )
                 }
                 .keyboardShortcut("n", modifiers: [.command, .shift])
+            }
+
+            CommandGroup(after: .toolbar) {
+                Button(String(localized: "切换动态流面板")) {
+                    NotificationCenter.default.post(
+                        name: .toggleFlowPanel, object: nil
+                    )
+                }
+                .keyboardShortcut("j", modifiers: [.command, .shift])
             }
         }
 
@@ -133,4 +145,5 @@ struct VeloriaApp: App {
 extension Notification.Name {
     static let addURLRequested = Notification.Name("com.veloria.addURLRequested")
     static let batchAddRequested = Notification.Name("com.veloria.batchAddRequested")
+    static let toggleFlowPanel = Notification.Name("com.veloria.toggleFlowPanel")
 }

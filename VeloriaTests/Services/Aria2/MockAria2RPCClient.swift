@@ -17,6 +17,9 @@ final class MockAria2RPCClient: Aria2RPCClientProtocol, @unchecked Sendable {
         numStopped: "0", numStoppedTotal: "0"
     )
     var versionResult = Aria2VersionInfo(version: "1.37.0", enabledFeatures: [])
+    var getFilesResult: [Aria2File] = []
+    var getUrisResult: [Aria2URI] = []
+    var getServersResult: [Aria2ServerList] = []
     var globalOptionResult: [String: String] = [:]
     var changedOptions: [String: String] = [:]
 
@@ -86,6 +89,24 @@ final class MockAria2RPCClient: Aria2RPCClientProtocol, @unchecked Sendable {
     func tellStopped(offset: Int, count: Int) async throws -> [Aria2TaskStatus] {
         callLog.append("tellStopped")
         return tellStoppedResult
+    }
+
+    func getFiles(gid: String) async throws -> [Aria2File] {
+        callLog.append("getFiles")
+        if let error = shouldThrow { throw error }
+        return getFilesResult
+    }
+
+    func getUris(gid: String) async throws -> [Aria2URI] {
+        callLog.append("getUris")
+        if let error = shouldThrow { throw error }
+        return getUrisResult
+    }
+
+    func getServers(gid: String) async throws -> [Aria2ServerList] {
+        callLog.append("getServers")
+        if let error = shouldThrow { throw error }
+        return getServersResult
     }
 
     func getGlobalStat() async throws -> Aria2GlobalStat {

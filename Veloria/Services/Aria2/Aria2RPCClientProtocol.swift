@@ -41,6 +41,15 @@ protocol Aria2RPCClientProtocol: Sendable {
     /// Get stopped downloads.
     func tellStopped(offset: Int, count: Int) async throws -> [Aria2TaskStatus]
 
+    /// Get file list for a download.
+    func getFiles(gid: String) async throws -> [Aria2File]
+
+    /// Get URI list for a download (flat array of {uri, status}).
+    func getUris(gid: String) async throws -> [Aria2URI]
+
+    /// Get server connection info per file for a download.
+    func getServers(gid: String) async throws -> [Aria2ServerList]
+
     /// Get global statistics.
     func getGlobalStat() async throws -> Aria2GlobalStat
 

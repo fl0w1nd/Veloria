@@ -12,6 +12,9 @@ final class DownloadService {
 
     private(set) var isConnected = false
     private(set) var globalStat: Aria2GlobalStat?
+    private(set) var latestSnapshot: Aria2PollSnapshot?
+    /// Monotonically increasing counter bumped on each poll update; cheap Equatable trigger.
+    private(set) var snapshotVersion: UInt64 = 0
 
     init(
         rpcClient: Aria2RPCClientProtocol,
@@ -105,6 +108,8 @@ final class DownloadService {
         guard isConnected else { return }
         isConnected = false
         globalStat = nil
+        latestSnapshot = nil
+        snapshotVersion &+= 1
 
         let descriptor = FetchDescriptor<DownloadItem>(
             predicate: #Predicate { $0.statusRawValue == "downloading" }
@@ -371,6 +376,8 @@ final class DownloadService {
 
     private func handlePollUpdate(_ snapshot: Aria2PollSnapshot) {
         globalStat = snapshot.globalStat
+        latestSnapshot = snapshot
+        snapshotVersion &+= 1
 
         for task in snapshot.allTasks {
             updateLocalItem(from: task)

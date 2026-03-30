@@ -11,8 +11,21 @@ struct ContentView: View {
     @State private var showBatchAdd = false
     @State private var isDropTargeted = false
     @State private var errorMessage: String?
+    @State private var showFlowPanel = true
     @Environment(\.modelContext) private var modelContext
     @Environment(DownloadService.self) private var downloadService
+    @Environment(DownloadFlowViewModel.self) private var flowViewModel
+    @Query(sort: \DownloadItem.createdAt, order: .reverse) private var allItems: [DownloadItem]
+
+    /// Resolve the single-selected DownloadItem's aria2 GID for detail view.
+    private var selectedSingleGID: String? {
+        guard selectedItems.count == 1,
+              let id = selectedItems.first,
+              let item = allItems.first(where: { $0.id == id }),
+              let gid = item.aria2Gid
+        else { return nil }
+        return gid
+    }
 
     var body: some View {
         NavigationSplitView {
@@ -27,10 +40,25 @@ struct ContentView: View {
                     showAddDownload: $showAddDownload,
                     showBatchAdd: $showBatchAdd
                 )
+                .frame(maxHeight: .infinity)
+
+                if showFlowPanel {
+                    Divider()
+
+                    DownloadFlowPanel(selectedGID: selectedSingleGID)
+                        .transition(.move(edge: .bottom).combined(with: .opacity))
+                }
 
                 Divider()
 
                 StatusBarView()
+            }
+            .onChange(of: downloadService.snapshotVersion) {
+                if let snapshot = downloadService.latestSnapshot {
+                    flowViewModel.ingestSnapshot(snapshot)
+                } else {
+                    flowViewModel.handleDisconnect()
+                }
             }
         }
         .searchable(
@@ -73,6 +101,12 @@ struct ContentView: View {
         }
         .onReceive(NotificationCenter.default.publisher(for: .batchAddRequested)) { _ in
             showBatchAdd = true
+        }
+        .onReceive(NotificationCenter.default.publisher(for: .toggleFlowPanel)) { _ in
+            withAnimation(.easeInOut(duration: 0.25)) {
+                showFlowPanel.toggle()
+                flowViewModel.isPanelVisible = showFlowPanel
+            }
         }
         .overlay {
             if isDropTargeted {
