@@ -13,19 +13,35 @@ struct VeloriaApp: App {
                 DownloadCategory.self,
                 AppSettings.self,
             ])
-            let config = ModelConfiguration(
+            let modelConfig = ModelConfiguration(
                 "Veloria",
                 schema: schema
             )
             let container = try ModelContainer(
                 for: schema,
-                configurations: [config]
+                configurations: [modelConfig]
             )
             modelContainer = container
 
+            let settings = try? AppSettings.current(in: container.mainContext)
             let secret = Self.generateRPCSecret()
-            let processManager = Aria2ProcessManager(rpcSecret: secret)
-            let rpcClient = Aria2RPCClient(secret: secret)
+            let port = settings?.rpcPort ?? 6800
+
+            let aria2Config = Aria2Config(
+                rpcPort: port,
+                rpcSecret: secret,
+                maxConcurrentDownloads: settings?.maxConcurrentDownloads ?? 5,
+                maxConnectionPerServer: settings?.defaultConnectionCount ?? 16,
+                maxDownloadSpeed: settings?.maxDownloadSpeed ?? 0,
+                maxUploadSpeed: settings?.maxUploadSpeed ?? 0,
+                proxy: settings?.proxyURL,
+                userAgent: settings?.userAgent ?? "Veloria/1.0",
+                sessionFilePath: Self.aria2SessionPath()
+            )
+            let processManager = Aria2ProcessManager(config: aria2Config)
+            let rpcURL = URL(string: "http://localhost:\(port)/jsonrpc")!
+            let rpcClient = Aria2RPCClient(rpcURL: rpcURL, secret: secret)
+
             downloadService = DownloadService(
                 rpcClient: rpcClient,
                 processManager: processManager,
@@ -72,6 +88,7 @@ struct VeloriaApp: App {
         Settings {
             SettingsView()
                 .modelContainer(modelContainer)
+                .environment(downloadService)
         }
 
         MenuBarExtra {
@@ -100,6 +117,14 @@ struct VeloriaApp: App {
     private static func generateRPCSecret() -> String {
         let bytes = (0..<16).map { _ in UInt8.random(in: 0...255) }
         return bytes.map { String(format: "%02x", $0) }.joined()
+    }
+
+    private static func aria2SessionPath() -> String {
+        let appSupport = FileManager.default.urls(
+            for: .applicationSupportDirectory, in: .userDomainMask
+        ).first!.appendingPathComponent("Veloria")
+        try? FileManager.default.createDirectory(at: appSupport, withIntermediateDirectories: true)
+        return appSupport.appendingPathComponent("aria2.session").path
     }
 }
 

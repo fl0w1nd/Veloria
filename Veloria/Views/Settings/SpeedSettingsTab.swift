@@ -4,6 +4,7 @@ import SwiftData
 /// Speed limit preferences.
 struct SpeedSettingsTab: View {
     @Environment(\.modelContext) private var modelContext
+    @Environment(DownloadService.self) private var downloadService
     @State private var settings: AppSettings?
     @State private var downloadSpeedMBs: Double = 0
     @State private var uploadSpeedMBs: Double = 0
@@ -24,7 +25,13 @@ struct SpeedSettingsTab: View {
                             Text(String(localized: "下载速度"))
                         }
                         .onChange(of: downloadSpeedMBs) {
-                            settings.maxDownloadSpeed = Int64(downloadSpeedMBs * Self.mbFactor)
+                            let bytes = Int64(downloadSpeedMBs * Self.mbFactor)
+                            settings.maxDownloadSpeed = bytes
+                            Task {
+                                await downloadService.applySettingsChange([
+                                    "max-overall-download-limit": String(bytes)
+                                ])
+                            }
                         }
 
                         Text(String(localized: "0 MB/s 表示不限速"))
@@ -44,7 +51,13 @@ struct SpeedSettingsTab: View {
                             Text(String(localized: "上传速度"))
                         }
                         .onChange(of: uploadSpeedMBs) {
-                            settings.maxUploadSpeed = Int64(uploadSpeedMBs * Self.mbFactor)
+                            let bytes = Int64(uploadSpeedMBs * Self.mbFactor)
+                            settings.maxUploadSpeed = bytes
+                            Task {
+                                await downloadService.applySettingsChange([
+                                    "max-overall-upload-limit": String(bytes)
+                                ])
+                            }
                         }
 
                         Text(String(localized: "0 MB/s 表示不限速"))

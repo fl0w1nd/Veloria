@@ -4,7 +4,9 @@ import SwiftData
 /// Advanced settings: aria2 configuration, proxy, user agent.
 struct AdvancedSettingsTab: View {
     @Environment(\.modelContext) private var modelContext
+    @Environment(DownloadService.self) private var downloadService
     @State private var settings: AppSettings?
+    @State private var showRestartHint = false
 
     var body: some View {
         Form {
@@ -21,6 +23,15 @@ struct AdvancedSettingsTab: View {
                         .textFieldStyle(.roundedBorder)
                         .frame(width: 80)
                         .multilineTextAlignment(.trailing)
+                        .onChange(of: settings.rpcPort) { showRestartHint = true }
+                    }
+                    if showRestartHint {
+                        Label(
+                            String(localized: "RPC 端口变更需要重启应用后生效"),
+                            systemImage: "exclamationmark.triangle.fill"
+                        )
+                        .font(.caption)
+                        .foregroundStyle(.orange)
                     }
                 }
 
@@ -34,6 +45,13 @@ struct AdvancedSettingsTab: View {
                         )
                         .textFieldStyle(.roundedBorder)
                         .frame(width: 220)
+                        .onSubmit {
+                            Task {
+                                await downloadService.applySettingsChange([
+                                    "all-proxy": settings.proxyURL ?? ""
+                                ])
+                            }
+                        }
                     }
 
                     HStack {
@@ -45,6 +63,13 @@ struct AdvancedSettingsTab: View {
                         )
                         .textFieldStyle(.roundedBorder)
                         .frame(width: 220)
+                        .onSubmit {
+                            Task {
+                                await downloadService.applySettingsChange([
+                                    "user-agent": settings.userAgent
+                                ])
+                            }
+                        }
                     }
                 }
 

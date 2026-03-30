@@ -1,10 +1,12 @@
 import SwiftUI
 import SwiftData
+import ServiceManagement
 
 /// General preferences: save directory, launch at login, notifications.
 struct GeneralSettingsTab: View {
     @Environment(\.modelContext) private var modelContext
     @State private var settings: AppSettings?
+    @State private var launchAtLoginEnabled = false
 
     var body: some View {
         Form {
@@ -27,7 +29,11 @@ struct GeneralSettingsTab: View {
                 }
 
                 Section(String(localized: "启动")) {
-                    Toggle(String(localized: "登录时自动启动"), isOn: bindable(settings, \.launchAtLogin))
+                    Toggle(String(localized: "登录时自动启动"), isOn: $launchAtLoginEnabled)
+                        .onChange(of: launchAtLoginEnabled) {
+                            setLaunchAtLogin(launchAtLoginEnabled)
+                            settings.launchAtLogin = launchAtLoginEnabled
+                        }
                 }
 
                 Section(String(localized: "通知")) {
@@ -51,6 +57,22 @@ struct GeneralSettingsTab: View {
 
     private func loadSettings() {
         settings = try? AppSettings.current(in: modelContext)
+        launchAtLoginEnabled = SMAppService.mainApp.status == .enabled
+    }
+
+    private func setLaunchAtLogin(_ enabled: Bool) {
+        do {
+            if enabled {
+                try SMAppService.mainApp.register()
+            } else {
+                try SMAppService.mainApp.unregister()
+            }
+        } catch {
+            #if DEBUG
+            print("[Veloria] SMAppService error: \(error)")
+            #endif
+            launchAtLoginEnabled = SMAppService.mainApp.status == .enabled
+        }
     }
 
     private func chooseDirectory(_ settings: AppSettings) {

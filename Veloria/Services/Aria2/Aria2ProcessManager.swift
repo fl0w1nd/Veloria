@@ -1,20 +1,38 @@
 import Foundation
 
+/// Configuration snapshot passed to aria2 at launch time.
+struct Aria2Config: Sendable {
+    var rpcPort: Int = 6800
+    var rpcSecret: String = ""
+    var maxConcurrentDownloads: Int = 5
+    var maxConnectionPerServer: Int = 16
+    var maxDownloadSpeed: Int64 = 0
+    var maxUploadSpeed: Int64 = 0
+    var proxy: String? = nil
+    var userAgent: String = "Veloria/1.0"
+    var sessionFilePath: String? = nil
+}
+
 /// Manages the lifecycle of the embedded aria2c daemon process.
 actor Aria2ProcessManager {
     private var process: Process?
-    private let rpcPort: Int
-    private let rpcSecret: String
+    private let config: Aria2Config
 
     private(set) var isRunning = false
 
-    init(rpcPort: Int = 6800, rpcSecret: String = "") {
-        self.rpcPort = rpcPort
-        self.rpcSecret = rpcSecret.isEmpty ? Self.generateSecret() : rpcSecret
+    init(config: Aria2Config) {
+        var cfg = config
+        if cfg.rpcSecret.isEmpty { cfg.rpcSecret = Self.generateSecret() }
+        self.config = cfg
     }
 
-    nonisolated var secret: String { rpcSecret }
-    nonisolated var port: Int { rpcPort }
+    /// Convenience init for backward compatibility.
+    init(rpcPort: Int = 6800, rpcSecret: String = "") {
+        self.init(config: Aria2Config(rpcPort: rpcPort, rpcSecret: rpcSecret))
+    }
+
+    nonisolated var secret: String { config.rpcSecret }
+    nonisolated var port: Int { config.rpcPort }
 
     // MARK: - Lifecycle
 
@@ -24,7 +42,7 @@ actor Aria2ProcessManager {
         guard !isRunning else { return }
 
         // 1. Kill any stale process and wait until the port is actually free
-        Self.ensurePortFree(rpcPort)
+        Self.ensurePortFree(config.rpcPort)
 
         // 2. Find binary and build args
         let binaryURL = try Self.findBinary()
@@ -67,11 +85,11 @@ actor Aria2ProcessManager {
         isRunning = true
 
         #if DEBUG
-        print("[Veloria] aria2c PID=\(proc.processIdentifier), waiting for port \(rpcPort)...")
+        print("[Veloria] aria2c PID=\(proc.processIdentifier), waiting for port \(config.rpcPort)...")
         #endif
 
         // 4. Wait until aria2 is actually listening on the port
-        let ready = Self.waitForPort(rpcPort, timeoutSeconds: 8)
+        let ready = Self.waitForPort(config.rpcPort, timeoutSeconds: 8)
         if !ready {
             // Process started but never listened — check if it's still alive
             if !proc.isRunning {
@@ -123,24 +141,45 @@ actor Aria2ProcessManager {
     private func buildArguments() -> [String] {
         var args = [
             "--enable-rpc=true",
-            "--rpc-listen-port=\(rpcPort)",
+            "--rpc-listen-port=\(config.rpcPort)",
             "--rpc-listen-all=false",
             "--rpc-allow-origin-all=false",
             "--daemon=false",
             "--check-certificate=true",
             "--auto-file-renaming=true",
-            "--max-concurrent-downloads=5",
-            "--max-connection-per-server=16",
+            "--max-concurrent-downloads=\(config.maxConcurrentDownloads)",
+            "--max-connection-per-server=\(config.maxConnectionPerServer)",
             "--min-split-size=1M",
-            "--split=16",
+            "--split=\(config.maxConnectionPerServer)",
             "--continue=true",
             "--allow-overwrite=false",
             "--auto-save-interval=10",
             "--console-log-level=warn",
         ]
 
-        if !rpcSecret.isEmpty {
-            args.append("--rpc-secret=\(rpcSecret)")
+        if !config.rpcSecret.isEmpty {
+            args.append("--rpc-secret=\(config.rpcSecret)")
+        }
+
+        if config.maxDownloadSpeed > 0 {
+            args.append("--max-overall-download-limit=\(config.maxDownloadSpeed)")
+        }
+        if config.maxUploadSpeed > 0 {
+            args.append("--max-overall-upload-limit=\(config.maxUploadSpeed)")
+        }
+
+        if let proxy = config.proxy, !proxy.isEmpty {
+            args.append("--all-proxy=\(proxy)")
+        }
+
+        args.append("--user-agent=\(config.userAgent)")
+
+        if let sessionPath = config.sessionFilePath {
+            args.append("--save-session=\(sessionPath)")
+            args.append("--save-session-interval=30")
+            if FileManager.default.fileExists(atPath: sessionPath) {
+                args.append("--input-file=\(sessionPath)")
+            }
         }
 
         return args
