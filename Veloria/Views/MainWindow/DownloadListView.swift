@@ -6,8 +6,11 @@ struct DownloadListView: View {
     let filter: SidebarFilter
     @Binding var searchText: String
     @Binding var selectedItems: Set<PersistentIdentifier>
+    @Binding var showAddDownload: Bool
+    @Binding var showBatchAdd: Bool
     @Query(sort: \DownloadItem.createdAt, order: .reverse) private var allItems: [DownloadItem]
     @Environment(\.modelContext) private var modelContext
+    @Environment(DownloadService.self) private var downloadService
 
     private var filteredItems: [DownloadItem] {
         var items = allItems
@@ -47,6 +50,15 @@ struct DownloadListView: View {
             }
         }
         .toolbar { toolbarContent }
+        .onDeleteCommand { deleteSelected() }
+        .onKeyPress(.space) {
+            togglePauseSelected()
+            return .handled
+        }
+        .onKeyPress(.return) {
+            openSelected()
+            return .handled
+        }
     }
 
     // MARK: - Download Table
@@ -106,30 +118,55 @@ struct DownloadListView: View {
 
         if items.contains(where: { $0.status == .downloading }) {
             Button(String(localized: "暂停")) {
-                // TODO: wire to DownloadService
+                Task {
+                    for item in items where item.status == .downloading {
+                        try? await downloadService.pauseDownload(item)
+                    }
+                }
             }
         }
 
         if items.contains(where: { $0.status == .paused }) {
             Button(String(localized: "继续")) {
-                // TODO: wire to DownloadService
+                Task {
+                    for item in items where item.status == .paused {
+                        try? await downloadService.resumeDownload(item)
+                    }
+                }
             }
         }
 
         if items.contains(where: { $0.status == .failed }) {
             Button(String(localized: "重试")) {
-                // TODO: wire to DownloadService
+                Task {
+                    for item in items where item.status == .failed {
+                        try? await downloadService.retryDownload(item)
+                    }
+                }
             }
         }
 
         Divider()
 
         if items.contains(where: { $0.status == .completed }) {
-            Button(String(localized: "在 Finder 中显示")) {
+            Button(String(localized: "打开文件")) {
                 for item in items where item.status == .completed {
                     let path = (item.saveDirectory as NSString)
                         .appendingPathComponent(item.fileName)
-                    NSWorkspace.shared.selectFile(path, inFileViewerRootedAtPath: "")
+                    NSWorkspace.shared.open(URL(fileURLWithPath: path))
+                }
+            }
+        }
+
+        Button(String(localized: "在 Finder 中显示")) {
+            for item in items {
+                let path = (item.saveDirectory as NSString)
+                    .appendingPathComponent(item.fileName)
+                let url = URL(fileURLWithPath: path)
+                if FileManager.default.fileExists(atPath: path) {
+                    NSWorkspace.shared.activateFileViewerSelecting([url])
+                } else {
+                    NSWorkspace.shared.selectFile(nil, inFileViewerRootedAtPath: item.saveDirectory)
                 }
             }
         }
@@ -143,10 +180,47 @@ struct DownloadListView: View {
         Divider()
 
         Button(String(localized: "删除"), role: .destructive) {
-            for item in items {
-                modelContext.delete(item)
+            Task {
+                for item in items {
+                    try? await downloadService.removeDownload(item)
+                }
             }
-            try? modelContext.save()
+        }
+    }
+
+    // MARK: - Keyboard Actions
+
+    private func deleteSelected() {
+        let items = filteredItems.filter { selectedItems.contains($0.persistentModelID) }
+        Task {
+            for item in items {
+                try? await downloadService.removeDownload(item)
+            }
+        }
+        selectedItems.removeAll()
+    }
+
+    private func togglePauseSelected() {
+        let items = filteredItems.filter { selectedItems.contains($0.persistentModelID) }
+        Task {
+            for item in items {
+                switch item.status {
+                case .downloading, .pending, .queued:
+                    try? await downloadService.pauseDownload(item)
+                case .paused:
+                    try? await downloadService.resumeDownload(item)
+                default:
+                    break
+                }
+            }
+        }
+    }
+
+    private func openSelected() {
+        let items = filteredItems.filter { selectedItems.contains($0.persistentModelID) }
+        for item in items where item.status == .completed {
+            let path = (item.saveDirectory as NSString).appendingPathComponent(item.fileName)
+            NSWorkspace.shared.open(URL(fileURLWithPath: path))
         }
     }
 
@@ -171,37 +245,35 @@ struct DownloadListView: View {
     private var toolbarContent: some ToolbarContent {
         ToolbarItemGroup(placement: .primaryAction) {
             Button {
-                NotificationCenter.default.post(
-                    name: .addURLRequested, object: nil
-                )
+                showAddDownload = true
             } label: {
                 Label(String(localized: "添加链接"), systemImage: "plus")
             }
             .help(String(localized: "添加链接"))
 
             Button {
-                // TODO: pause all
+                showBatchAdd = true
+            } label: {
+                Label(String(localized: "批量添加"), systemImage: "list.bullet.rectangle")
+            }
+            .help(String(localized: "批量添加下载"))
+
+            Button {
+                Task { await downloadService.pauseAll() }
             } label: {
                 Label(String(localized: "全部暂停"), systemImage: "pause.fill")
             }
             .help(String(localized: "全部暂停"))
 
             Button {
-                // TODO: resume all
+                Task { await downloadService.resumeAll() }
             } label: {
                 Label(String(localized: "全部继续"), systemImage: "play.fill")
             }
             .help(String(localized: "全部继续"))
 
             Button {
-                let items = filteredItems.filter {
-                    selectedItems.contains($0.persistentModelID)
-                }
-                for item in items {
-                    modelContext.delete(item)
-                }
-                try? modelContext.save()
-                selectedItems.removeAll()
+                deleteSelected()
             } label: {
                 Label(String(localized: "删除选中"), systemImage: "trash")
             }

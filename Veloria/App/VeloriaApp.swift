@@ -4,21 +4,31 @@ import SwiftData
 @main
 struct VeloriaApp: App {
     private let modelContainer: ModelContainer
-    @State private var downloadService: DownloadService?
+    @State private var downloadService: DownloadService
 
     init() {
         do {
             let schema = Schema([
                 DownloadItem.self,
                 DownloadCategory.self,
+                AppSettings.self,
             ])
             let config = ModelConfiguration(
                 "Veloria",
                 schema: schema
             )
-            modelContainer = try ModelContainer(
+            let container = try ModelContainer(
                 for: schema,
                 configurations: [config]
+            )
+            modelContainer = container
+
+            let processManager = Aria2ProcessManager()
+            let rpcClient = Aria2RPCClient(secret: "")
+            downloadService = DownloadService(
+                rpcClient: rpcClient,
+                processManager: processManager,
+                modelContext: container.mainContext
             )
         } catch {
             fatalError("Failed to initialize SwiftData: \(error)")
@@ -28,6 +38,7 @@ struct VeloriaApp: App {
     var body: some Scene {
         WindowGroup {
             ContentView()
+                .environment(downloadService)
                 .task {
                     await bootstrapServices()
                 }
@@ -44,18 +55,25 @@ struct VeloriaApp: App {
                     )
                 }
                 .keyboardShortcut("n", modifiers: [.command])
+
+                Button(String(localized: "批量添加…")) {
+                    NotificationCenter.default.post(
+                        name: .batchAddRequested, object: nil
+                    )
+                }
+                .keyboardShortcut("n", modifiers: [.command, .shift])
             }
         }
 
         Settings {
-            Text(String(localized: "设置（开发中）"))
-                .frame(width: 300, height: 200)
-                .scenePadding()
+            SettingsView()
+                .modelContainer(modelContainer)
         }
 
         MenuBarExtra {
             MenuBarView()
                 .modelContainer(modelContainer)
+                .environment(downloadService)
         } label: {
             Label(
                 String(localized: "Veloria"),
@@ -67,20 +85,17 @@ struct VeloriaApp: App {
 
     @MainActor
     private func bootstrapServices() async {
+        NotificationService.requestPermission()
+
         let context = modelContainer.mainContext
         try? CategoryManager.seedDefaultCategories(in: context)
 
-        let processManager = Aria2ProcessManager()
+        let processManager = downloadService.processManager
         let secret = await processManager.secret
         let rpcClient = Aria2RPCClient(secret: secret)
 
-        let service = DownloadService(
-            rpcClient: rpcClient,
-            processManager: processManager,
-            modelContext: context
-        )
-        downloadService = service
-        await service.start()
+        downloadService.reconfigure(rpcClient: rpcClient)
+        await downloadService.start()
     }
 }
 
@@ -88,4 +103,5 @@ struct VeloriaApp: App {
 
 extension Notification.Name {
     static let addURLRequested = Notification.Name("com.veloria.addURLRequested")
+    static let batchAddRequested = Notification.Name("com.veloria.batchAddRequested")
 }

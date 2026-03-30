@@ -5,9 +5,9 @@ import SwiftData
 @MainActor
 @Observable
 final class DownloadService {
-    private let rpcClient: Aria2RPCClientProtocol
-    private let processManager: Aria2ProcessManager
-    private let poller: Aria2StatusPoller
+    private(set) var rpcClient: Aria2RPCClientProtocol
+    let processManager: Aria2ProcessManager
+    private var poller: Aria2StatusPoller
     private let modelContext: ModelContext
 
     private(set) var isConnected = false
@@ -25,6 +25,12 @@ final class DownloadService {
         self.processManager = processManager
         self.poller = Aria2StatusPoller(client: rpcClient)
         self.modelContext = modelContext
+    }
+
+    /// Reconfigure with a new RPC client (after secret is known).
+    func reconfigure(rpcClient: Aria2RPCClientProtocol) {
+        self.rpcClient = rpcClient
+        self.poller = Aria2StatusPoller(client: rpcClient)
     }
 
     // MARK: - Lifecycle
@@ -217,6 +223,8 @@ final class DownloadService {
 
         if task.downloadStatus == .completed && item.completedAt == nil {
             item.completedAt = Date()
+            let filePath = (item.saveDirectory as NSString).appendingPathComponent(item.fileName)
+            NotificationService.notifyDownloadComplete(fileName: item.fileName, path: filePath)
         }
     }
 

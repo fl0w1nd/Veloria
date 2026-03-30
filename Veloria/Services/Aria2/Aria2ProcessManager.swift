@@ -105,7 +105,7 @@ actor Aria2ProcessManager {
 
     /// Locate the bundled aria2c binary.
     static func findBinary() throws -> URL {
-        // In app bundle: Contents/Resources/Binaries/aria2c
+        // 1. App bundle: Contents/Resources/Binaries/aria2c
         if let bundlePath = Bundle.main.resourceURL?
             .appendingPathComponent("Binaries")
             .appendingPathComponent("aria2c"),
@@ -113,7 +113,7 @@ actor Aria2ProcessManager {
             return bundlePath
         }
 
-        // Fallback for development: check project directory
+        // 2. Fallback for development: project source directory
         let devPath = Bundle.main.bundleURL
             .deletingLastPathComponent()
             .deletingLastPathComponent()
@@ -125,6 +125,13 @@ actor Aria2ProcessManager {
 
         if FileManager.default.isExecutableFile(atPath: devPath.path) {
             return devPath
+        }
+
+        // 3. Homebrew / system aria2c (development only)
+        for systemPath in ["/opt/homebrew/bin/aria2c", "/usr/local/bin/aria2c"] {
+            if FileManager.default.isExecutableFile(atPath: systemPath) {
+                return URL(fileURLWithPath: systemPath)
+            }
         }
 
         throw Aria2Error.binaryNotFound

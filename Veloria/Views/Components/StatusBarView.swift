@@ -4,6 +4,7 @@ import SwiftData
 /// Bottom status bar showing aria2 connection status and global stats.
 struct StatusBarView: View {
     @Query private var allItems: [DownloadItem]
+    @Environment(DownloadService.self) private var downloadService
 
     private var activeCount: Int {
         allItems.filter { $0.status == .downloading }.count
@@ -59,9 +60,11 @@ struct StatusBarView: View {
     private var connectionIndicator: some View {
         HStack(spacing: 4) {
             Circle()
-                .fill(.green)
+                .fill(downloadService.isConnected ? .green : .red)
                 .frame(width: 6, height: 6)
-            Text("aria2")
+            Text(downloadService.isConnected
+                 ? String(localized: "aria2 已连接")
+                 : String(localized: "aria2 未连接"))
                 .font(.caption)
                 .foregroundStyle(.secondary)
         }

@@ -29,6 +29,16 @@ targets:
       - path: Veloria/Resources
         excludes:
           - "**/.DS_Store"
+          - "**/Binaries/**"
+    postBuildScripts:
+      - name: "Bundle aria2c"
+        script: |
+          BINDIR="${BUILT_PRODUCTS_DIR}/${CONTENTS_FOLDER_PATH}/Resources/Binaries"
+          mkdir -p "$BINDIR"
+          cp -f "${SRCROOT}/Veloria/Resources/Binaries/aria2c" "$BINDIR/"
+          cp -f "${SRCROOT}/Veloria/Resources/Binaries/"*.dylib "$BINDIR/"
+          chmod +x "$BINDIR/aria2c"
+        basedOnDependencyAnalysis: false
     settings:
       base:
         INFOPLIST_FILE: Veloria/Resources/Info.plist
