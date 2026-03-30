@@ -23,8 +23,9 @@ struct VeloriaApp: App {
             )
             modelContainer = container
 
-            let processManager = Aria2ProcessManager()
-            let rpcClient = Aria2RPCClient(secret: "")
+            let secret = Self.generateRPCSecret()
+            let processManager = Aria2ProcessManager(rpcSecret: secret)
+            let rpcClient = Aria2RPCClient(secret: secret)
             downloadService = DownloadService(
                 rpcClient: rpcClient,
                 processManager: processManager,
@@ -41,6 +42,9 @@ struct VeloriaApp: App {
                 .environment(downloadService)
                 .task {
                     await bootstrapServices()
+                }
+                .onReceive(NotificationCenter.default.publisher(for: NSApplication.willTerminateNotification)) { _ in
+                    Task { await downloadService.stop() }
                 }
         }
         .modelContainer(modelContainer)
@@ -90,12 +94,12 @@ struct VeloriaApp: App {
         let context = modelContainer.mainContext
         try? CategoryManager.seedDefaultCategories(in: context)
 
-        let processManager = downloadService.processManager
-        let secret = await processManager.secret
-        let rpcClient = Aria2RPCClient(secret: secret)
-
-        downloadService.reconfigure(rpcClient: rpcClient)
         await downloadService.start()
+    }
+
+    private static func generateRPCSecret() -> String {
+        let bytes = (0..<16).map { _ in UInt8.random(in: 0...255) }
+        return bytes.map { String(format: "%02x", $0) }.joined()
     }
 }
 

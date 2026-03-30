@@ -39,12 +39,29 @@ final class DownloadService {
     func start() async {
         do {
             try await processManager.start()
-            // Brief delay for aria2 to initialize RPC
-            try? await Task.sleep(for: .milliseconds(500))
+            debugLog("aria2 process started and port ready")
 
-            let version = try await rpcClient.getVersion()
-            isConnected = true
-            debugLog("aria2 \(version.version) connected")
+            // RPC should be available now — retry a few times just in case
+            var lastError: Error?
+            for attempt in 1...3 {
+                do {
+                    let version = try await rpcClient.getVersion()
+                    isConnected = true
+                    debugLog("aria2 \(version.version) connected (attempt \(attempt))")
+                    lastError = nil
+                    break
+                } catch {
+                    lastError = error
+                    debugLog("RPC attempt \(attempt)/3: \(error)")
+                    try? await Task.sleep(for: .milliseconds(500))
+                }
+            }
+
+            if let lastError {
+                isConnected = false
+                debugLog("Failed to connect to aria2 RPC: \(lastError)")
+                return
+            }
 
             await poller.start { [weak self] snapshot in
                 Task { @MainActor [weak self] in

@@ -22,9 +22,14 @@ struct URLSessionTransport: Aria2RPCTransportProtocol {
 
         let (data, response) = try await session.data(for: request)
 
-        guard let http = response as? HTTPURLResponse,
-              (200...299).contains(http.statusCode) else {
-            throw Aria2Error.rpcConnectionFailed("HTTP error")
+        guard let http = response as? HTTPURLResponse else {
+            throw Aria2Error.rpcConnectionFailed("non-HTTP response")
+        }
+
+        // aria2 returns HTTP 400 for RPC errors (e.g. bad token) but
+        // the body is still valid JSON-RPC — let the caller parse it.
+        guard (200...499).contains(http.statusCode) else {
+            throw Aria2Error.rpcConnectionFailed("HTTP \(http.statusCode)")
         }
 
         return data
