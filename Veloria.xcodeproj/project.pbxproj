@@ -1,0 +1,649 @@
+// !$*UTF8*$!
+{
+	archiveVersion = 1;
+	classes = {
+	};
+	objectVersion = 77;
+	objects = {
+
+/* Begin PBXBuildFile section */
+		0BD0DEB52B52589D21A313D8 /* ContentView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 2A0A3268A0582E3CC0D7BD36 /* ContentView.swift */; };
+		261EAF42FFA254E32B34F1D5 /* DownloadCategory.swift in Sources */ = {isa = PBXBuildFile; fileRef = 887114E7253A3DEAB8BD428D /* DownloadCategory.swift */; };
+		3CD523FEB9C6DA946AD1CD86 /* DownloadCategoryTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 0B3EF8E2987721B090236188 /* DownloadCategoryTests.swift */; };
+		481A4F14AE9A702E1D3E11A0 /* MenuBarView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 6829ABA89A2DC1CF901E7C06 /* MenuBarView.swift */; };
+		4DF58261D4CB4BA882BA7186 /* DownloadListView.swift in Sources */ = {isa = PBXBuildFile; fileRef = E5FACE7F4C8956985D646CFA /* DownloadListView.swift */; };
+		56F2767E1E4116B9EAAF9BE9 /* SidebarView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 0A1AA4E894C3748091C3D6D7 /* SidebarView.swift */; };
+		5A0A22B31303BBBAF8D43856 /* VeloriaApp.swift in Sources */ = {isa = PBXBuildFile; fileRef = 438B89F7BA1453532AF16B70 /* VeloriaApp.swift */; };
+		6257A7C62A90DEF8691AE880 /* DownloadRowView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 5DFF0CDD2A223CAD73F29583 /* DownloadRowView.swift */; };
+		6C48822D931078B40B369C5C /* Localizable.xcstrings in Resources */ = {isa = PBXBuildFile; fileRef = 8D701E81D4889FFEC78AB72B /* Localizable.xcstrings */; };
+		81BA38A86D91C061252A742B /* ByteCountFormatter+Extensions.swift in Sources */ = {isa = PBXBuildFile; fileRef = FD52AAA748D9EFBFE084F73B /* ByteCountFormatter+Extensions.swift */; };
+		85B34308C0A184B0B93003D4 /* SidebarFilter.swift in Sources */ = {isa = PBXBuildFile; fileRef = 533A63C34A16C441BF3BECB5 /* SidebarFilter.swift */; };
+		A747B5711C38088F3027505C /* DownloadItemTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 78C825A527828EA4D057E381 /* DownloadItemTests.swift */; };
+		A7556021222987A9F827D36F /* Assets.xcassets in Resources */ = {isa = PBXBuildFile; fileRef = 8AAAB048778BC9AC87D1A5D6 /* Assets.xcassets */; };
+		BF94EC1A4FDE5F6B880830BC /* FileTypeIconMapTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = EF627CE04BC3F80C1AC53EFE /* FileTypeIconMapTests.swift */; };
+		EAA8CABF8C51988E5E92CDBB /* FileTypeIcon.swift in Sources */ = {isa = PBXBuildFile; fileRef = A3DAAA7AF0FEA346131D63F9 /* FileTypeIcon.swift */; };
+		EFE0911235159AE4381AE30F /* DownloadStatusBadge.swift in Sources */ = {isa = PBXBuildFile; fileRef = D2CDB606ADEB4D0C2E95A341 /* DownloadStatusBadge.swift */; };
+		FA1D7C2D9D9E2B61F259E546 /* DownloadItem.swift in Sources */ = {isa = PBXBuildFile; fileRef = FA5480E7BF65E6D683353151 /* DownloadItem.swift */; };
+/* End PBXBuildFile section */
+
+/* Begin PBXContainerItemProxy section */
+		1A30EEC501CC5B93141F3887 /* PBXContainerItemProxy */ = {
+			isa = PBXContainerItemProxy;
+			containerPortal = EF6F8CBD5145E020B353C368 /* Project object */;
+			proxyType = 1;
+			remoteGlobalIDString = 07D227CDEF3533E658295C9B;
+			remoteInfo = Veloria;
+		};
+/* End PBXContainerItemProxy section */
+
+/* Begin PBXFileReference section */
+		0A1AA4E894C3748091C3D6D7 /* SidebarView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SidebarView.swift; sourceTree = "<group>"; };
+		0B3EF8E2987721B090236188 /* DownloadCategoryTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DownloadCategoryTests.swift; sourceTree = "<group>"; };
+		2A0A3268A0582E3CC0D7BD36 /* ContentView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ContentView.swift; sourceTree = "<group>"; };
+		438B89F7BA1453532AF16B70 /* VeloriaApp.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = VeloriaApp.swift; sourceTree = "<group>"; };
+		533A63C34A16C441BF3BECB5 /* SidebarFilter.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SidebarFilter.swift; sourceTree = "<group>"; };
+		5DFF0CDD2A223CAD73F29583 /* DownloadRowView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DownloadRowView.swift; sourceTree = "<group>"; };
+		63BA84E5DED839CEB4276CC6 /* Info.plist */ = {isa = PBXFileReference; lastKnownFileType = text.plist; path = Info.plist; sourceTree = "<group>"; };
+		6829ABA89A2DC1CF901E7C06 /* MenuBarView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MenuBarView.swift; sourceTree = "<group>"; };
+		78C825A527828EA4D057E381 /* DownloadItemTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DownloadItemTests.swift; sourceTree = "<group>"; };
+		887114E7253A3DEAB8BD428D /* DownloadCategory.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DownloadCategory.swift; sourceTree = "<group>"; };
+		8AAAB048778BC9AC87D1A5D6 /* Assets.xcassets */ = {isa = PBXFileReference; lastKnownFileType = folder.assetcatalog; path = Assets.xcassets; sourceTree = "<group>"; };
+		8D701E81D4889FFEC78AB72B /* Localizable.xcstrings */ = {isa = PBXFileReference; lastKnownFileType = text.json.xcstrings; path = Localizable.xcstrings; sourceTree = "<group>"; };
+		988C80A2085722C084DCA8FE /* VeloriaTests.xctest */ = {isa = PBXFileReference; explicitFileType = wrapper.cfbundle; includeInIndex = 0; path = VeloriaTests.xctest; sourceTree = BUILT_PRODUCTS_DIR; };
+		A3DAAA7AF0FEA346131D63F9 /* FileTypeIcon.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = FileTypeIcon.swift; sourceTree = "<group>"; };
+		D2CDB606ADEB4D0C2E95A341 /* DownloadStatusBadge.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DownloadStatusBadge.swift; sourceTree = "<group>"; };
+		DA331B3AD5FB0C1B7E1FD903 /* Veloria.entitlements */ = {isa = PBXFileReference; lastKnownFileType = text.plist.entitlements; path = Veloria.entitlements; sourceTree = "<group>"; };
+		E5FACE7F4C8956985D646CFA /* DownloadListView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DownloadListView.swift; sourceTree = "<group>"; };
+		EF627CE04BC3F80C1AC53EFE /* FileTypeIconMapTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = FileTypeIconMapTests.swift; sourceTree = "<group>"; };
+		F0CAA669BD7798436D66D9A3 /* Veloria.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = Veloria.app; sourceTree = BUILT_PRODUCTS_DIR; };
+		FA5480E7BF65E6D683353151 /* DownloadItem.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DownloadItem.swift; sourceTree = "<group>"; };
+		FD52AAA748D9EFBFE084F73B /* ByteCountFormatter+Extensions.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "ByteCountFormatter+Extensions.swift"; sourceTree = "<group>"; };
+/* End PBXFileReference section */
+
+/* Begin PBXGroup section */
+		098433FE95CB35EBF9244E90 /* Services */ = {
+			isa = PBXGroup;
+			children = (
+				4710521A4674FBE7EF9DAB98 /* Aria2 */,
+				1AA6388B609BD7E37D9E66AD /* Download */,
+			);
+			path = Services;
+			sourceTree = "<group>";
+		};
+		148FC1719A5BEDDE3667AEB8 /* VeloriaTests */ = {
+			isa = PBXGroup;
+			children = (
+				6DC61CF9DBB74C52BBB54449 /* Models */,
+				098433FE95CB35EBF9244E90 /* Services */,
+				4D7A784E777F792373ACB37F /* ViewModels */,
+			);
+			path = VeloriaTests;
+			sourceTree = "<group>";
+		};
+		17665C4BAE6D6501D7D68925 /* MainWindow */ = {
+			isa = PBXGroup;
+			children = (
+				E5FACE7F4C8956985D646CFA /* DownloadListView.swift */,
+				0A1AA4E894C3748091C3D6D7 /* SidebarView.swift */,
+			);
+			path = MainWindow;
+			sourceTree = "<group>";
+		};
+		1AA6388B609BD7E37D9E66AD /* Download */ = {
+			isa = PBXGroup;
+			children = (
+			);
+			path = Download;
+			sourceTree = "<group>";
+		};
+		2D4A76274257982A7A5E9C74 /* CaptureSheet */ = {
+			isa = PBXGroup;
+			children = (
+			);
+			path = CaptureSheet;
+			sourceTree = "<group>";
+		};
+		322554D98B7812BB4D027558 /* App */ = {
+			isa = PBXGroup;
+			children = (
+				438B89F7BA1453532AF16B70 /* VeloriaApp.swift */,
+			);
+			path = App;
+			sourceTree = "<group>";
+		};
+		456A54684DC7FF5F5F2AE258 /* Models */ = {
+			isa = PBXGroup;
+			children = (
+				887114E7253A3DEAB8BD428D /* DownloadCategory.swift */,
+				FA5480E7BF65E6D683353151 /* DownloadItem.swift */,
+				533A63C34A16C441BF3BECB5 /* SidebarFilter.swift */,
+			);
+			path = Models;
+			sourceTree = "<group>";
+		};
+		4710521A4674FBE7EF9DAB98 /* Aria2 */ = {
+			isa = PBXGroup;
+			children = (
+			);
+			path = Aria2;
+			sourceTree = "<group>";
+		};
+		4D7A784E777F792373ACB37F /* ViewModels */ = {
+			isa = PBXGroup;
+			children = (
+			);
+			path = ViewModels;
+			sourceTree = "<group>";
+		};
+		4DB574B3EBBC694728DBEC54 /* Products */ = {
+			isa = PBXGroup;
+			children = (
+				F0CAA669BD7798436D66D9A3 /* Veloria.app */,
+				988C80A2085722C084DCA8FE /* VeloriaTests.xctest */,
+			);
+			name = Products;
+			sourceTree = "<group>";
+		};
+		4E085EBBB38312EEFC6D0D39 /* Views */ = {
+			isa = PBXGroup;
+			children = (
+				2D4A76274257982A7A5E9C74 /* CaptureSheet */,
+				B1E66DBA6A6F73EF77FF1407 /* Components */,
+				17665C4BAE6D6501D7D68925 /* MainWindow */,
+				BC74910202D2AB50272C75E8 /* MenuBar */,
+				B38B917CED5F3AE86D58A748 /* Settings */,
+				2A0A3268A0582E3CC0D7BD36 /* ContentView.swift */,
+			);
+			path = Views;
+			sourceTree = "<group>";
+		};
+		6AEA3129E67B44267C0C0FD9 /* Veloria */ = {
+			isa = PBXGroup;
+			children = (
+				322554D98B7812BB4D027558 /* App */,
+				EBBC68FE60D96B68E6FB05BC /* Extensions */,
+				456A54684DC7FF5F5F2AE258 /* Models */,
+				9F536E87FA8FD6C8D89CC5F9 /* Resources */,
+				9E94E3EC5E08D7005139EB4D /* Services */,
+				F56FC60C5CCBDD88C372A738 /* ViewModels */,
+				4E085EBBB38312EEFC6D0D39 /* Views */,
+			);
+			path = Veloria;
+			sourceTree = "<group>";
+		};
+		6DC61CF9DBB74C52BBB54449 /* Models */ = {
+			isa = PBXGroup;
+			children = (
+				0B3EF8E2987721B090236188 /* DownloadCategoryTests.swift */,
+				78C825A527828EA4D057E381 /* DownloadItemTests.swift */,
+				EF627CE04BC3F80C1AC53EFE /* FileTypeIconMapTests.swift */,
+			);
+			path = Models;
+			sourceTree = "<group>";
+		};
+		7341112B48C337240827A8EA /* Binaries */ = {
+			isa = PBXGroup;
+			children = (
+			);
+			path = Binaries;
+			sourceTree = "<group>";
+		};
+		8134E7D03F79C055C0720CE4 = {
+			isa = PBXGroup;
+			children = (
+				6AEA3129E67B44267C0C0FD9 /* Veloria */,
+				148FC1719A5BEDDE3667AEB8 /* VeloriaTests */,
+				4DB574B3EBBC694728DBEC54 /* Products */,
+			);
+			sourceTree = "<group>";
+		};
+		8BBA2F53F2563EA66856D8FC /* Communication */ = {
+			isa = PBXGroup;
+			children = (
+			);
+			path = Communication;
+			sourceTree = "<group>";
+		};
+		9E94E3EC5E08D7005139EB4D /* Services */ = {
+			isa = PBXGroup;
+			children = (
+				AF99B6FAEDA665E6D5D45D57 /* Aria2 */,
+				8BBA2F53F2563EA66856D8FC /* Communication */,
+				E2603DFD682D8C6A6CC1D533 /* Download */,
+			);
+			path = Services;
+			sourceTree = "<group>";
+		};
+		9F536E87FA8FD6C8D89CC5F9 /* Resources */ = {
+			isa = PBXGroup;
+			children = (
+				7341112B48C337240827A8EA /* Binaries */,
+				8AAAB048778BC9AC87D1A5D6 /* Assets.xcassets */,
+				63BA84E5DED839CEB4276CC6 /* Info.plist */,
+				8D701E81D4889FFEC78AB72B /* Localizable.xcstrings */,
+				DA331B3AD5FB0C1B7E1FD903 /* Veloria.entitlements */,
+			);
+			path = Resources;
+			sourceTree = "<group>";
+		};
+		AF99B6FAEDA665E6D5D45D57 /* Aria2 */ = {
+			isa = PBXGroup;
+			children = (
+			);
+			path = Aria2;
+			sourceTree = "<group>";
+		};
+		B1E66DBA6A6F73EF77FF1407 /* Components */ = {
+			isa = PBXGroup;
+			children = (
+				5DFF0CDD2A223CAD73F29583 /* DownloadRowView.swift */,
+				D2CDB606ADEB4D0C2E95A341 /* DownloadStatusBadge.swift */,
+				A3DAAA7AF0FEA346131D63F9 /* FileTypeIcon.swift */,
+			);
+			path = Components;
+			sourceTree = "<group>";
+		};
+		B38B917CED5F3AE86D58A748 /* Settings */ = {
+			isa = PBXGroup;
+			children = (
+			);
+			path = Settings;
+			sourceTree = "<group>";
+		};
+		BC74910202D2AB50272C75E8 /* MenuBar */ = {
+			isa = PBXGroup;
+			children = (
+				6829ABA89A2DC1CF901E7C06 /* MenuBarView.swift */,
+			);
+			path = MenuBar;
+			sourceTree = "<group>";
+		};
+		E2603DFD682D8C6A6CC1D533 /* Download */ = {
+			isa = PBXGroup;
+			children = (
+			);
+			path = Download;
+			sourceTree = "<group>";
+		};
+		EBBC68FE60D96B68E6FB05BC /* Extensions */ = {
+			isa = PBXGroup;
+			children = (
+				FD52AAA748D9EFBFE084F73B /* ByteCountFormatter+Extensions.swift */,
+			);
+			path = Extensions;
+			sourceTree = "<group>";
+		};
+		F56FC60C5CCBDD88C372A738 /* ViewModels */ = {
+			isa = PBXGroup;
+			children = (
+			);
+			path = ViewModels;
+			sourceTree = "<group>";
+		};
+/* End PBXGroup section */
+
+/* Begin PBXNativeTarget section */
+		07D227CDEF3533E658295C9B /* Veloria */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = 614DC6C8360C373EF0D3625B /* Build configuration list for PBXNativeTarget "Veloria" */;
+			buildPhases = (
+				5A89AA71422BCFC8F07A559C /* Sources */,
+				3DE1E740C64D3745F20A5BA4 /* Resources */,
+			);
+			buildRules = (
+			);
+			dependencies = (
+			);
+			name = Veloria;
+			packageProductDependencies = (
+			);
+			productName = Veloria;
+			productReference = F0CAA669BD7798436D66D9A3 /* Veloria.app */;
+			productType = "com.apple.product-type.application";
+		};
+		98D222724CF4EFA7413F4D54 /* VeloriaTests */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = B271035AB069CD706B54CE1E /* Build configuration list for PBXNativeTarget "VeloriaTests" */;
+			buildPhases = (
+				8B7B760B146589F1FA3BF393 /* Sources */,
+			);
+			buildRules = (
+			);
+			dependencies = (
+				6B1DCBF3BA41A2CE30EA40B6 /* PBXTargetDependency */,
+			);
+			name = VeloriaTests;
+			packageProductDependencies = (
+			);
+			productName = VeloriaTests;
+			productReference = 988C80A2085722C084DCA8FE /* VeloriaTests.xctest */;
+			productType = "com.apple.product-type.bundle.unit-test";
+		};
+/* End PBXNativeTarget section */
+
+/* Begin PBXProject section */
+		EF6F8CBD5145E020B353C368 /* Project object */ = {
+			isa = PBXProject;
+			attributes = {
+				BuildIndependentTargetsInParallel = YES;
+				LastUpgradeCheck = 2630;
+				TargetAttributes = {
+					07D227CDEF3533E658295C9B = {
+						ProvisioningStyle = Manual;
+					};
+					98D222724CF4EFA7413F4D54 = {
+						ProvisioningStyle = Manual;
+					};
+				};
+			};
+			buildConfigurationList = 919F0EC652D3C110A959E1A7 /* Build configuration list for PBXProject "Veloria" */;
+			developmentRegion = en;
+			hasScannedForEncodings = 0;
+			knownRegions = (
+				Base,
+				en,
+				"zh-Hans",
+			);
+			mainGroup = 8134E7D03F79C055C0720CE4;
+			minimizedProjectReferenceProxies = 1;
+			preferredProjectObjectVersion = 77;
+			productRefGroup = 4DB574B3EBBC694728DBEC54 /* Products */;
+			projectDirPath = "";
+			projectRoot = "";
+			targets = (
+				07D227CDEF3533E658295C9B /* Veloria */,
+				98D222724CF4EFA7413F4D54 /* VeloriaTests */,
+			);
+		};
+/* End PBXProject section */
+
+/* Begin PBXResourcesBuildPhase section */
+		3DE1E740C64D3745F20A5BA4 /* Resources */ = {
+			isa = PBXResourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				A7556021222987A9F827D36F /* Assets.xcassets in Resources */,
+				6C48822D931078B40B369C5C /* Localizable.xcstrings in Resources */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+/* End PBXResourcesBuildPhase section */
+
+/* Begin PBXSourcesBuildPhase section */
+		5A89AA71422BCFC8F07A559C /* Sources */ = {
+			isa = PBXSourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				81BA38A86D91C061252A742B /* ByteCountFormatter+Extensions.swift in Sources */,
+				0BD0DEB52B52589D21A313D8 /* ContentView.swift in Sources */,
+				261EAF42FFA254E32B34F1D5 /* DownloadCategory.swift in Sources */,
+				FA1D7C2D9D9E2B61F259E546 /* DownloadItem.swift in Sources */,
+				4DF58261D4CB4BA882BA7186 /* DownloadListView.swift in Sources */,
+				6257A7C62A90DEF8691AE880 /* DownloadRowView.swift in Sources */,
+				EFE0911235159AE4381AE30F /* DownloadStatusBadge.swift in Sources */,
+				EAA8CABF8C51988E5E92CDBB /* FileTypeIcon.swift in Sources */,
+				481A4F14AE9A702E1D3E11A0 /* MenuBarView.swift in Sources */,
+				85B34308C0A184B0B93003D4 /* SidebarFilter.swift in Sources */,
+				56F2767E1E4116B9EAAF9BE9 /* SidebarView.swift in Sources */,
+				5A0A22B31303BBBAF8D43856 /* VeloriaApp.swift in Sources */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		8B7B760B146589F1FA3BF393 /* Sources */ = {
+			isa = PBXSourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				3CD523FEB9C6DA946AD1CD86 /* DownloadCategoryTests.swift in Sources */,
+				A747B5711C38088F3027505C /* DownloadItemTests.swift in Sources */,
+				BF94EC1A4FDE5F6B880830BC /* FileTypeIconMapTests.swift in Sources */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+/* End PBXSourcesBuildPhase section */
+
+/* Begin PBXTargetDependency section */
+		6B1DCBF3BA41A2CE30EA40B6 /* PBXTargetDependency */ = {
+			isa = PBXTargetDependency;
+			target = 07D227CDEF3533E658295C9B /* Veloria */;
+			targetProxy = 1A30EEC501CC5B93141F3887 /* PBXContainerItemProxy */;
+		};
+/* End PBXTargetDependency section */
+
+/* Begin XCBuildConfiguration section */
+		19A936BFA5E111914910E7D8 /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ALWAYS_SEARCH_USER_PATHS = NO;
+				CLANG_ANALYZER_NONNULL = YES;
+				CLANG_ANALYZER_NUMBER_OBJECT_CONVERSION = YES_AGGRESSIVE;
+				CLANG_CXX_LANGUAGE_STANDARD = "gnu++14";
+				CLANG_CXX_LIBRARY = "libc++";
+				CLANG_ENABLE_MODULES = YES;
+				CLANG_ENABLE_OBJC_ARC = YES;
+				CLANG_ENABLE_OBJC_WEAK = YES;
+				CLANG_WARN_BLOCK_CAPTURE_AUTORELEASING = YES;
+				CLANG_WARN_BOOL_CONVERSION = YES;
+				CLANG_WARN_COMMA = YES;
+				CLANG_WARN_CONSTANT_CONVERSION = YES;
+				CLANG_WARN_DEPRECATED_OBJC_IMPLEMENTATIONS = YES;
+				CLANG_WARN_DIRECT_OBJC_ISA_USAGE = YES_ERROR;
+				CLANG_WARN_DOCUMENTATION_COMMENTS = YES;
+				CLANG_WARN_EMPTY_BODY = YES;
+				CLANG_WARN_ENUM_CONVERSION = YES;
+				CLANG_WARN_INFINITE_RECURSION = YES;
+				CLANG_WARN_INT_CONVERSION = YES;
+				CLANG_WARN_NON_LITERAL_NULL_CONVERSION = YES;
+				CLANG_WARN_OBJC_IMPLICIT_RETAIN_SELF = YES;
+				CLANG_WARN_OBJC_LITERAL_CONVERSION = YES;
+				CLANG_WARN_OBJC_ROOT_CLASS = YES_ERROR;
+				CLANG_WARN_QUOTED_INCLUDE_IN_FRAMEWORK_HEADER = YES;
+				CLANG_WARN_RANGE_LOOP_ANALYSIS = YES;
+				CLANG_WARN_STRICT_PROTOTYPES = YES;
+				CLANG_WARN_SUSPICIOUS_MOVE = YES;
+				CLANG_WARN_UNGUARDED_AVAILABILITY = YES_AGGRESSIVE;
+				CLANG_WARN_UNREACHABLE_CODE = YES;
+				CLANG_WARN__DUPLICATE_METHOD_MATCH = YES;
+				COPY_PHASE_STRIP = NO;
+				CURRENT_PROJECT_VERSION = 1;
+				DEBUG_INFORMATION_FORMAT = dwarf;
+				ENABLE_STRICT_OBJC_MSGSEND = YES;
+				ENABLE_TESTABILITY = YES;
+				GCC_C_LANGUAGE_STANDARD = gnu11;
+				GCC_DYNAMIC_NO_PIC = NO;
+				GCC_NO_COMMON_BLOCKS = YES;
+				GCC_OPTIMIZATION_LEVEL = 0;
+				GCC_PREPROCESSOR_DEFINITIONS = (
+					"$(inherited)",
+					"DEBUG=1",
+				);
+				GCC_WARN_64_TO_32_BIT_CONVERSION = YES;
+				GCC_WARN_ABOUT_RETURN_TYPE = YES_ERROR;
+				GCC_WARN_UNDECLARED_SELECTOR = YES;
+				GCC_WARN_UNINITIALIZED_AUTOS = YES_AGGRESSIVE;
+				GCC_WARN_UNUSED_FUNCTION = YES;
+				GCC_WARN_UNUSED_VARIABLE = YES;
+				MACOSX_DEPLOYMENT_TARGET = 26.0;
+				MARKETING_VERSION = 0.1.0;
+				MTL_ENABLE_DEBUG_INFO = INCLUDE_SOURCE;
+				MTL_FAST_MATH = YES;
+				ONLY_ACTIVE_ARCH = YES;
+				PRODUCT_NAME = Veloria;
+				SDKROOT = macosx;
+				SWIFT_ACTIVE_COMPILATION_CONDITIONS = DEBUG;
+				SWIFT_OPTIMIZATION_LEVEL = "-Onone";
+				SWIFT_STRICT_CONCURRENCY = complete;
+				SWIFT_VERSION = 6.2;
+			};
+			name = Debug;
+		};
+		9AF116ECC2D2181AF043AD66 /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
+				CODE_SIGN_ENTITLEMENTS = Veloria/Resources/Veloria.entitlements;
+				CODE_SIGN_IDENTITY = "-";
+				CODE_SIGN_STYLE = Manual;
+				COMBINE_HIDPI_IMAGES = YES;
+				ENABLE_HARDENED_RUNTIME = NO;
+				INFOPLIST_FILE = Veloria/Resources/Info.plist;
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/../Frameworks",
+				);
+				PRODUCT_BUNDLE_IDENTIFIER = com.veloria.app;
+				SDKROOT = macosx;
+			};
+			name = Release;
+		};
+		C4A2D7764954DBD0C0165E91 /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
+				CODE_SIGN_ENTITLEMENTS = Veloria/Resources/Veloria.entitlements;
+				CODE_SIGN_IDENTITY = "-";
+				CODE_SIGN_STYLE = Manual;
+				COMBINE_HIDPI_IMAGES = YES;
+				ENABLE_HARDENED_RUNTIME = NO;
+				INFOPLIST_FILE = Veloria/Resources/Info.plist;
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/../Frameworks",
+				);
+				PRODUCT_BUNDLE_IDENTIFIER = com.veloria.app;
+				SDKROOT = macosx;
+			};
+			name = Debug;
+		};
+		C7932AAAF9E025325A3F2AAD /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				BUNDLE_LOADER = "$(TEST_HOST)";
+				CODE_SIGN_IDENTITY = "-";
+				CODE_SIGN_STYLE = Manual;
+				COMBINE_HIDPI_IMAGES = YES;
+				GENERATE_INFOPLIST_FILE = YES;
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/../Frameworks",
+					"@loader_path/../Frameworks",
+				);
+				PRODUCT_BUNDLE_IDENTIFIER = com.veloria.tests;
+				PRODUCT_MODULE_NAME = VeloriaTests;
+				SDKROOT = macosx;
+				TEST_HOST = "$(BUILT_PRODUCTS_DIR)/Veloria.app/Contents/MacOS/Veloria";
+			};
+			name = Release;
+		};
+		D34FCD9A43DFDDF124D882D7 /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				BUNDLE_LOADER = "$(TEST_HOST)";
+				CODE_SIGN_IDENTITY = "-";
+				CODE_SIGN_STYLE = Manual;
+				COMBINE_HIDPI_IMAGES = YES;
+				GENERATE_INFOPLIST_FILE = YES;
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/../Frameworks",
+					"@loader_path/../Frameworks",
+				);
+				PRODUCT_BUNDLE_IDENTIFIER = com.veloria.tests;
+				PRODUCT_MODULE_NAME = VeloriaTests;
+				SDKROOT = macosx;
+				TEST_HOST = "$(BUILT_PRODUCTS_DIR)/Veloria.app/Contents/MacOS/Veloria";
+			};
+			name = Debug;
+		};
+		DA8A4993D0B5C2DC282B3ADB /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ALWAYS_SEARCH_USER_PATHS = NO;
+				CLANG_ANALYZER_NONNULL = YES;
+				CLANG_ANALYZER_NUMBER_OBJECT_CONVERSION = YES_AGGRESSIVE;
+				CLANG_CXX_LANGUAGE_STANDARD = "gnu++14";
+				CLANG_CXX_LIBRARY = "libc++";
+				CLANG_ENABLE_MODULES = YES;
+				CLANG_ENABLE_OBJC_ARC = YES;
+				CLANG_ENABLE_OBJC_WEAK = YES;
+				CLANG_WARN_BLOCK_CAPTURE_AUTORELEASING = YES;
+				CLANG_WARN_BOOL_CONVERSION = YES;
+				CLANG_WARN_COMMA = YES;
+				CLANG_WARN_CONSTANT_CONVERSION = YES;
+				CLANG_WARN_DEPRECATED_OBJC_IMPLEMENTATIONS = YES;
+				CLANG_WARN_DIRECT_OBJC_ISA_USAGE = YES_ERROR;
+				CLANG_WARN_DOCUMENTATION_COMMENTS = YES;
+				CLANG_WARN_EMPTY_BODY = YES;
+				CLANG_WARN_ENUM_CONVERSION = YES;
+				CLANG_WARN_INFINITE_RECURSION = YES;
+				CLANG_WARN_INT_CONVERSION = YES;
+				CLANG_WARN_NON_LITERAL_NULL_CONVERSION = YES;
+				CLANG_WARN_OBJC_IMPLICIT_RETAIN_SELF = YES;
+				CLANG_WARN_OBJC_LITERAL_CONVERSION = YES;
+				CLANG_WARN_OBJC_ROOT_CLASS = YES_ERROR;
+				CLANG_WARN_QUOTED_INCLUDE_IN_FRAMEWORK_HEADER = YES;
+				CLANG_WARN_RANGE_LOOP_ANALYSIS = YES;
+				CLANG_WARN_STRICT_PROTOTYPES = YES;
+				CLANG_WARN_SUSPICIOUS_MOVE = YES;
+				CLANG_WARN_UNGUARDED_AVAILABILITY = YES_AGGRESSIVE;
+				CLANG_WARN_UNREACHABLE_CODE = YES;
+				CLANG_WARN__DUPLICATE_METHOD_MATCH = YES;
+				COPY_PHASE_STRIP = NO;
+				CURRENT_PROJECT_VERSION = 1;
+				DEBUG_INFORMATION_FORMAT = "dwarf-with-dsym";
+				ENABLE_NS_ASSERTIONS = NO;
+				ENABLE_STRICT_OBJC_MSGSEND = YES;
+				GCC_C_LANGUAGE_STANDARD = gnu11;
+				GCC_NO_COMMON_BLOCKS = YES;
+				GCC_WARN_64_TO_32_BIT_CONVERSION = YES;
+				GCC_WARN_ABOUT_RETURN_TYPE = YES_ERROR;
+				GCC_WARN_UNDECLARED_SELECTOR = YES;
+				GCC_WARN_UNINITIALIZED_AUTOS = YES_AGGRESSIVE;
+				GCC_WARN_UNUSED_FUNCTION = YES;
+				GCC_WARN_UNUSED_VARIABLE = YES;
+				MACOSX_DEPLOYMENT_TARGET = 26.0;
+				MARKETING_VERSION = 0.1.0;
+				MTL_ENABLE_DEBUG_INFO = NO;
+				MTL_FAST_MATH = YES;
+				PRODUCT_NAME = Veloria;
+				SDKROOT = macosx;
+				SWIFT_COMPILATION_MODE = wholemodule;
+				SWIFT_OPTIMIZATION_LEVEL = "-O";
+				SWIFT_STRICT_CONCURRENCY = complete;
+				SWIFT_VERSION = 6.2;
+			};
+			name = Release;
+		};
+/* End XCBuildConfiguration section */
+
+/* Begin XCConfigurationList section */
+		614DC6C8360C373EF0D3625B /* Build configuration list for PBXNativeTarget "Veloria" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				C4A2D7764954DBD0C0165E91 /* Debug */,
+				9AF116ECC2D2181AF043AD66 /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Debug;
+		};
+		919F0EC652D3C110A959E1A7 /* Build configuration list for PBXProject "Veloria" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				19A936BFA5E111914910E7D8 /* Debug */,
+				DA8A4993D0B5C2DC282B3ADB /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Debug;
+		};
+		B271035AB069CD706B54CE1E /* Build configuration list for PBXNativeTarget "VeloriaTests" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				D34FCD9A43DFDDF124D882D7 /* Debug */,
+				C7932AAAF9E025325A3F2AAD /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Debug;
+		};
+/* End XCConfigurationList section */
+	};
+	rootObject = EF6F8CBD5145E020B353C368 /* Project object */;
+}

@@ -1,0 +1,80 @@
+name: Veloria
+options:
+  bundleIdPrefix: com.veloria
+  deploymentTarget:
+    macOS: "26.0"
+  xcodeVersion: "26.3"
+  generateEmptyDirectories: true
+  groupSortPosition: top
+  minimumXcodeGenVersion: "2.40"
+
+settings:
+  base:
+    SWIFT_VERSION: "6.2"
+    MACOSX_DEPLOYMENT_TARGET: "26.0"
+    SWIFT_STRICT_CONCURRENCY: complete
+    PRODUCT_NAME: Veloria
+    MARKETING_VERSION: "0.1.0"
+    CURRENT_PROJECT_VERSION: 1
+
+targets:
+  Veloria:
+    type: application
+    platform: macOS
+    sources:
+      - path: Veloria
+        excludes:
+          - "**/.DS_Store"
+    resources:
+      - path: Veloria/Resources
+        excludes:
+          - "**/.DS_Store"
+    settings:
+      base:
+        INFOPLIST_FILE: Veloria/Resources/Info.plist
+        CODE_SIGN_ENTITLEMENTS: Veloria/Resources/Veloria.entitlements
+        CODE_SIGN_IDENTITY: "-"
+        CODE_SIGN_STYLE: Manual
+        PRODUCT_BUNDLE_IDENTIFIER: com.veloria.app
+        ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon
+        ENABLE_HARDENED_RUNTIME: false
+        COMBINE_HIDPI_IMAGES: true
+    dependencies: []
+
+  VeloriaTests:
+    type: bundle.unit-test
+    platform: macOS
+    sources:
+      - path: VeloriaTests
+        excludes:
+          - "**/.DS_Store"
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: com.veloria.tests
+        PRODUCT_MODULE_NAME: VeloriaTests
+        CODE_SIGN_IDENTITY: "-"
+        CODE_SIGN_STYLE: Manual
+        GENERATE_INFOPLIST_FILE: YES
+        TEST_HOST: "$(BUILT_PRODUCTS_DIR)/Veloria.app/Contents/MacOS/Veloria"
+        BUNDLE_LOADER: "$(TEST_HOST)"
+    dependencies:
+      - target: Veloria
+
+schemes:
+  Veloria:
+    build:
+      targets:
+        Veloria: all
+        VeloriaTests: [test]
+    run:
+      config: Debug
+    test:
+      config: Debug
+      targets:
+        - VeloriaTests
+    profile:
+      config: Release
+    analyze:
+      config: Debug
+    archive:
+      config: Release
