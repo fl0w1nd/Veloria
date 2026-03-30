@@ -5,7 +5,7 @@ import SwiftData
 struct DownloadListView: View {
     let filter: SidebarFilter
     @Binding var searchText: String
-    @Binding var selectedItems: Set<PersistentIdentifier>
+    @Binding var selectedItems: Set<UUID>
     @Binding var showAddDownload: Bool
     @Binding var showBatchAdd: Bool
     @Query(sort: \DownloadItem.createdAt, order: .reverse) private var allItems: [DownloadItem]
@@ -64,7 +64,7 @@ struct DownloadListView: View {
     // MARK: - Download Table
 
     private var downloadTable: some View {
-        Table(filteredItems) {
+        Table(of: DownloadItem.self, selection: $selectedItems) {
             TableColumn(String(localized: "文件名")) { (item: DownloadItem) in
                 DownloadRowView(item: item)
             }
@@ -92,9 +92,13 @@ struct DownloadListView: View {
                     .foregroundStyle(.tertiary)
             }
             .width(min: 80, ideal: 100)
+        } rows: {
+            ForEach(filteredItems) { item in
+                TableRow(item)
+            }
         }
         .tableStyle(.bordered(alternatesRowBackgrounds: true))
-        .contextMenu(forSelectionType: PersistentIdentifier.self) { ids in
+        .contextMenu(forSelectionType: UUID.self) { ids in
             contextMenuContent(for: ids)
         }
     }
@@ -113,8 +117,8 @@ struct DownloadListView: View {
     // MARK: - Context Menu
 
     @ViewBuilder
-    private func contextMenuContent(for ids: Set<PersistentIdentifier>) -> some View {
-        let items = filteredItems.filter { ids.contains($0.persistentModelID) }
+    private func contextMenuContent(for ids: Set<UUID>) -> some View {
+        let items = filteredItems.filter { ids.contains($0.id) }
 
         if items.contains(where: { $0.status == .downloading }) {
             Button(String(localized: "暂停")) {
@@ -191,7 +195,7 @@ struct DownloadListView: View {
     // MARK: - Keyboard Actions
 
     private func deleteSelected() {
-        let items = filteredItems.filter { selectedItems.contains($0.persistentModelID) }
+        let items = filteredItems.filter { selectedItems.contains($0.id) }
         Task {
             for item in items {
                 try? await downloadService.removeDownload(item)
@@ -201,7 +205,7 @@ struct DownloadListView: View {
     }
 
     private func togglePauseSelected() {
-        let items = filteredItems.filter { selectedItems.contains($0.persistentModelID) }
+        let items = filteredItems.filter { selectedItems.contains($0.id) }
         Task {
             for item in items {
                 switch item.status {
@@ -217,7 +221,7 @@ struct DownloadListView: View {
     }
 
     private func openSelected() {
-        let items = filteredItems.filter { selectedItems.contains($0.persistentModelID) }
+        let items = filteredItems.filter { selectedItems.contains($0.id) }
         for item in items where item.status == .completed {
             let path = (item.saveDirectory as NSString).appendingPathComponent(item.fileName)
             NSWorkspace.shared.open(URL(fileURLWithPath: path))

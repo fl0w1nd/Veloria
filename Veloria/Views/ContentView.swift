@@ -6,7 +6,7 @@ import UniformTypeIdentifiers
 struct ContentView: View {
     @State private var selectedFilter: SidebarFilter = .all
     @State private var searchText = ""
-    @State private var selectedItems = Set<PersistentIdentifier>()
+    @State private var selectedItems = Set<UUID>()
     @State private var showAddDownload = false
     @State private var showBatchAdd = false
     @State private var isDropTargeted = false
