@@ -6,6 +6,13 @@ actor Aria2StatusPoller {
     private let interval: TimeInterval
     private var pollingTask: Task<Void, Never>?
     private var onUpdate: (@Sendable (Aria2PollSnapshot) -> Void)?
+    private var onDisconnect: (@Sendable () -> Void)?
+
+    private var consecutiveErrors = 0
+    /// Fire onDisconnect after this many consecutive poll failures.
+    private let disconnectThreshold = 3
+    /// Back-off interval used while in error state.
+    private let backoffInterval: TimeInterval = 5.0
 
     init(
         client: Aria2RPCClientProtocol,
@@ -15,16 +22,25 @@ actor Aria2StatusPoller {
         self.interval = interval
     }
 
-    /// Start polling. Calls `handler` on each successful poll.
-    func start(handler: @escaping @Sendable (Aria2PollSnapshot) -> Void) {
+    /// Start polling.
+    /// - Parameters:
+    ///   - handler: Called on each successful poll with a status snapshot.
+    ///   - onDisconnect: Fired once when consecutive poll failures reach the threshold.
+    func start(
+        handler: @escaping @Sendable (Aria2PollSnapshot) -> Void,
+        onDisconnect: @escaping @Sendable () -> Void = {}
+    ) {
         stop()
         onUpdate = handler
+        self.onDisconnect = onDisconnect
+        consecutiveErrors = 0
 
         pollingTask = Task { [weak self] in
             guard let self else { return }
             while !Task.isCancelled {
                 await self.poll()
-                try? await Task.sleep(for: .seconds(self.interval))
+                let sleepInterval = await self.currentInterval
+                try? await Task.sleep(for: .seconds(sleepInterval))
             }
         }
     }
@@ -34,10 +50,15 @@ actor Aria2StatusPoller {
         pollingTask?.cancel()
         pollingTask = nil
         onUpdate = nil
+        onDisconnect = nil
     }
 
     var isPolling: Bool {
         pollingTask != nil && !(pollingTask?.isCancelled ?? true)
+    }
+
+    private var currentInterval: TimeInterval {
+        consecutiveErrors >= disconnectThreshold ? backoffInterval : interval
     }
 
     // MARK: - Internal
@@ -56,10 +77,13 @@ actor Aria2StatusPoller {
                 globalStat: try await globalStat
             )
 
+            consecutiveErrors = 0
             onUpdate?(snapshot)
         } catch {
-            // Polling errors are expected when aria2 is shutting down;
-            // silently skip this cycle.
+            consecutiveErrors += 1
+            if consecutiveErrors == disconnectThreshold {
+                onDisconnect?()
+            }
         }
     }
 }

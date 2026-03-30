@@ -13,9 +13,6 @@ final class DownloadService {
     private(set) var isConnected = false
     private(set) var globalStat: Aria2GlobalStat?
 
-    /// Maximum concurrent downloads (forwarded to aria2).
-    var maxConcurrentDownloads: Int = 5
-
     init(
         rpcClient: Aria2RPCClientProtocol,
         processManager: Aria2ProcessManager,
@@ -41,7 +38,6 @@ final class DownloadService {
             try await processManager.start()
             debugLog("aria2 process started and port ready")
 
-            // RPC should be available now — retry a few times just in case
             var lastError: Error?
             for attempt in 1...3 {
                 do {
@@ -63,11 +59,10 @@ final class DownloadService {
                 return
             }
 
-            await poller.start { [weak self] snapshot in
-                Task { @MainActor [weak self] in
-                    self?.handlePollUpdate(snapshot)
-                }
-            }
+            await applySettings()
+            await reconcileOnRestart()
+            await reconcilePendingTasks()
+            startPolling()
         } catch {
             isConnected = false
             debugLog("Failed to start aria2: \(error)")
@@ -79,6 +74,49 @@ final class DownloadService {
         await poller.stop()
         await processManager.stop()
         isConnected = false
+    }
+
+    /// Attempt to restart aria2 and reconnect after a disconnect.
+    func reconnect() async {
+        debugLog("Attempting reconnect...")
+        await stop()
+        await start()
+    }
+
+    private func startPolling() {
+        Task {
+            await poller.start(
+                handler: { [weak self] snapshot in
+                    Task { @MainActor [weak self] in
+                        self?.handlePollUpdate(snapshot)
+                    }
+                },
+                onDisconnect: { [weak self] in
+                    Task { @MainActor [weak self] in
+                        self?.handleDisconnect()
+                    }
+                }
+            )
+        }
+    }
+
+    /// Called by the poller when consecutive RPC failures exceed the threshold.
+    private func handleDisconnect() {
+        guard isConnected else { return }
+        isConnected = false
+        globalStat = nil
+
+        let descriptor = FetchDescriptor<DownloadItem>(
+            predicate: #Predicate { $0.statusRawValue == "downloading" }
+        )
+        if let activeItems = try? modelContext.fetch(descriptor) {
+            for item in activeItems {
+                item.speed = 0
+            }
+            try? modelContext.save()
+        }
+
+        debugLog("aria2 connection lost — speeds zeroed, isConnected=false")
     }
 
     // MARK: - Download Operations
@@ -107,11 +145,13 @@ final class DownloadService {
 
         let gid = try await rpcClient.addUri(urls: [url], options: options)
 
+        let settingsRetries = (try? AppSettings.current(in: modelContext))?.autoRetryCount ?? 3
         let item = DownloadItem(
             url: url,
             fileName: fileName,
             saveDirectory: saveDirectory,
             connectionCount: connectionCount,
+            maxRetries: settingsRetries,
             customHeaders: customHeaders.flatMap { try? String(data: JSONEncoder().encode($0), encoding: .utf8) }
         )
         item.aria2Gid = gid
@@ -144,14 +184,22 @@ final class DownloadService {
     }
 
     /// Remove/cancel a download.
+    /// - Throws on aria2 errors other than "GID not found".
     func removeDownload(_ item: DownloadItem, deleteFile: Bool = false) async throws {
         if let gid = item.aria2Gid {
-            _ = try? await rpcClient.forceRemove(gid: gid)
+            do {
+                _ = try await rpcClient.forceRemove(gid: gid)
+                try? await rpcClient.removeDownloadResult(gid: gid)
+            } catch let error as Aria2Error where error.isGidNotFound {
+                debugLog("removeDownload: GID already gone — \(error)")
+            }
         }
 
         if deleteFile {
+            let fm = FileManager.default
             let filePath = (item.saveDirectory as NSString).appendingPathComponent(item.fileName)
-            try? FileManager.default.removeItem(atPath: filePath)
+            try? fm.removeItem(atPath: filePath)
+            try? fm.removeItem(atPath: filePath + ".aria2")
         }
 
         modelContext.delete(item)
@@ -159,8 +207,10 @@ final class DownloadService {
     }
 
     /// Retry a failed download.
-    func retryDownload(_ item: DownloadItem) async throws {
-        guard item.status == .failed, item.retryCount < item.maxRetries else { return }
+    /// - Parameter effectiveMaxRetries: Override for item.maxRetries, typically from AppSettings.autoRetryCount.
+    func retryDownload(_ item: DownloadItem, effectiveMaxRetries: Int? = nil) async throws {
+        let limit = effectiveMaxRetries ?? item.maxRetries
+        guard item.status == .failed, item.retryCount < limit else { return }
 
         item.retryCount += 1
         let gid = try await rpcClient.addUri(
@@ -199,14 +249,122 @@ final class DownloadService {
         }
     }
 
-    // MARK: - Speed Control
+    // MARK: - Settings
 
-    /// Set global download speed limit (0 = unlimited).
-    func setSpeedLimit(bytesPerSecond: Int64) async throws {
-        let limit = bytesPerSecond > 0 ? String(bytesPerSecond) : "0"
-        try await rpcClient.changeGlobalOption([
-            "max-overall-download-limit": limit
-        ])
+    /// Push current AppSettings to aria2 via changeGlobalOption (called once at startup).
+    private func applySettings() async {
+        guard let settings = try? AppSettings.current(in: modelContext) else { return }
+        var options: [String: String] = [
+            "max-overall-download-limit": String(settings.maxDownloadSpeed),
+            "max-overall-upload-limit": String(settings.maxUploadSpeed),
+            "max-concurrent-downloads": String(settings.maxConcurrentDownloads),
+        ]
+        if let proxy = settings.proxyURL, !proxy.isEmpty {
+            options["all-proxy"] = proxy
+        }
+        try? await rpcClient.changeGlobalOption(options)
+        debugLog("Applied runtime settings to aria2")
+    }
+
+    /// Push a specific set of options to aria2 — called by Settings UI on change.
+    /// Silently does nothing if aria2 is unreachable.
+    func applySettingsChange(_ options: [String: String]) async {
+        do {
+            try await rpcClient.changeGlobalOption(options)
+            debugLog("Pushed settings change: \(options.keys.joined(separator: ", "))")
+        } catch {
+            debugLog("applySettingsChange failed (aria2 may be offline): \(error)")
+        }
+    }
+
+    // MARK: - Reconciliation
+
+    /// Resubmit orphaned pending items that have no aria2 GID.
+    private func reconcilePendingTasks() async {
+        let descriptor = FetchDescriptor<DownloadItem>(
+            predicate: #Predicate { $0.statusRawValue == "pending" && $0.aria2Gid == nil }
+        )
+        guard let orphans = try? modelContext.fetch(descriptor), !orphans.isEmpty else { return }
+        debugLog("Reconciling \(orphans.count) pending orphan(s)")
+
+        for item in orphans {
+            do {
+                let gid = try await rpcClient.addUri(
+                    urls: [item.url],
+                    options: [
+                        "dir": item.saveDirectory,
+                        "out": item.fileName,
+                        "split": String(item.connectionCount),
+                        "max-connection-per-server": String(item.connectionCount),
+                    ]
+                )
+                item.aria2Gid = gid
+                item.status = .downloading
+            } catch {
+                item.status = .failed
+                debugLog("Reconcile failed for \(item.fileName): \(error)")
+            }
+        }
+        try? modelContext.save()
+    }
+
+    /// On restart, verify downloading/queued items still exist in aria2.
+    private func reconcileOnRestart() async {
+        let descriptor = FetchDescriptor<DownloadItem>(
+            predicate: #Predicate {
+                $0.statusRawValue == "downloading" || $0.statusRawValue == "queued"
+            }
+        )
+        guard let items = try? modelContext.fetch(descriptor), !items.isEmpty else { return }
+        debugLog("Reconciling \(items.count) active/queued item(s) after restart")
+
+        for item in items {
+            guard let gid = item.aria2Gid else {
+                // No GID → treat as orphan, resubmit
+                do {
+                    let newGid = try await rpcClient.addUri(
+                        urls: [item.url],
+                        options: [
+                            "dir": item.saveDirectory,
+                            "out": item.fileName,
+                            "split": String(item.connectionCount),
+                            "max-connection-per-server": String(item.connectionCount),
+                        ]
+                    )
+                    item.aria2Gid = newGid
+                    item.status = .downloading
+                } catch {
+                    item.status = .failed
+                }
+                continue
+            }
+
+            do {
+                let status = try await rpcClient.tellStatus(gid: gid)
+                item.status = status.downloadStatus
+                item.downloadedBytes = status.completedBytes
+                if status.totalBytes > 0 { item.totalBytes = status.totalBytes }
+            } catch {
+                // aria2 doesn't know this GID — resubmit
+                do {
+                    let newGid = try await rpcClient.addUri(
+                        urls: [item.url],
+                        options: [
+                            "dir": item.saveDirectory,
+                            "out": item.fileName,
+                            "split": String(item.connectionCount),
+                            "max-connection-per-server": String(item.connectionCount),
+                        ]
+                    )
+                    item.aria2Gid = newGid
+                    item.status = .downloading
+                } catch {
+                    item.status = .failed
+                    debugLog("Reconcile restart failed for \(item.fileName): \(error)")
+                }
+            }
+        }
+        try? modelContext.save()
     }
 
     // MARK: - Poll Handler
@@ -221,7 +379,7 @@ final class DownloadService {
         try? modelContext.save()
     }
 
-    /// Sync aria2 task status → local SwiftData model.
+    /// Sync aria2 task status -> local SwiftData model.
     private func updateLocalItem(from task: Aria2TaskStatus) {
         let gid = task.gid
         let descriptor = FetchDescriptor<DownloadItem>(
@@ -230,6 +388,7 @@ final class DownloadService {
 
         guard let item = try? modelContext.fetch(descriptor).first else { return }
 
+        let previousStatus = item.status
         item.status = task.downloadStatus
         item.downloadedBytes = task.completedBytes
         item.speed = task.speed
@@ -241,7 +400,24 @@ final class DownloadService {
         if task.downloadStatus == .completed && item.completedAt == nil {
             item.completedAt = Date()
             let filePath = (item.saveDirectory as NSString).appendingPathComponent(item.fileName)
-            NotificationService.notifyDownloadComplete(fileName: item.fileName, path: filePath)
+            let settings = try? AppSettings.current(in: modelContext)
+            NotificationService.notifyDownloadComplete(
+                fileName: item.fileName,
+                path: filePath,
+                showNotification: settings?.showNotificationOnComplete ?? true,
+                playSound: settings?.playSoundOnComplete ?? true
+            )
+        }
+
+        // Auto-retry on transition to failed
+        if task.downloadStatus == .failed && previousStatus != .failed {
+            let settingsRetries = (try? AppSettings.current(in: modelContext))?.autoRetryCount ?? item.maxRetries
+            if item.retryCount < settingsRetries {
+                debugLog("Auto-retrying \(item.fileName) (\(item.retryCount + 1)/\(settingsRetries))")
+                Task {
+                    try? await retryDownload(item, effectiveMaxRetries: settingsRetries)
+                }
+            }
         }
     }
 

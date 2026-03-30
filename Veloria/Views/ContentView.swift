@@ -10,6 +10,7 @@ struct ContentView: View {
     @State private var showAddDownload = false
     @State private var showBatchAdd = false
     @State private var isDropTargeted = false
+    @State private var errorMessage: String?
     @Environment(\.modelContext) private var modelContext
     @Environment(DownloadService.self) private var downloadService
 
@@ -82,6 +83,17 @@ struct ContentView: View {
             handleDrop(providers)
             return true
         }
+        .alert(
+            String(localized: "操作失败"),
+            isPresented: .init(
+                get: { errorMessage != nil },
+                set: { if !$0 { errorMessage = nil } }
+            )
+        ) {
+            Button(String(localized: "好"), role: .cancel) {}
+        } message: {
+            if let errorMessage { Text(errorMessage) }
+        }
     }
 
     // MARK: - Download
@@ -94,57 +106,21 @@ struct ContentView: View {
         connections: Int,
         headers: [String: String]?
     ) async {
-        if downloadService.isConnected {
-            do {
-                _ = try await downloadService.addDownload(
-                    url: url,
-                    fileName: fileName,
-                    saveDirectory: saveDirectory,
-                    connectionCount: connections,
-                    customHeaders: headers
-                )
-            } catch {
-                debugPrint("[Veloria] addDownload via aria2 failed: \(error), falling back to local")
-                addDownloadLocally(
-                    url: url, fileName: fileName,
-                    saveDirectory: saveDirectory,
-                    connections: connections, headers: headers
-                )
-            }
-        } else {
-            addDownloadLocally(
-                url: url, fileName: fileName,
+        guard downloadService.isConnected else {
+            errorMessage = String(localized: "aria2 未连接，无法添加下载。请检查连接后重试。")
+            return
+        }
+        do {
+            _ = try await downloadService.addDownload(
+                url: url,
+                fileName: fileName,
                 saveDirectory: saveDirectory,
-                connections: connections, headers: headers
+                connectionCount: connections,
+                customHeaders: headers
             )
+        } catch {
+            errorMessage = error.localizedDescription
         }
-    }
-
-    /// Fallback: create DownloadItem locally when aria2 is not connected.
-    private func addDownloadLocally(
-        url: String,
-        fileName: String,
-        saveDirectory: String,
-        connections: Int,
-        headers: [String: String]?
-    ) {
-        let item = DownloadItem(
-            url: url,
-            fileName: fileName,
-            saveDirectory: saveDirectory,
-            connectionCount: connections,
-            customHeaders: headers.flatMap {
-                try? String(data: JSONEncoder().encode($0), encoding: .utf8)
-            }
-        )
-        item.status = .pending
-
-        if let category = try? CategoryManager.matchCategory(for: fileName, in: modelContext) {
-            item.category = category
-        }
-
-        modelContext.insert(item)
-        try? modelContext.save()
     }
 
     // MARK: - Drop
@@ -175,15 +151,16 @@ struct ContentView: View {
                 _ = provider.loadObject(ofClass: URL.self) { url, _ in
                     if let url, URLMetadataService.isValidURL(url.absoluteString) {
                         Task { @MainActor in
+                            let settings = try? AppSettings.current(in: modelContext)
                             let fileName = URLMetadataService.extractFileName(from: url.absoluteString)
-                            let dir = (try? AppSettings.current(in: modelContext))?.defaultSaveDirectory
+                            let dir = settings?.defaultSaveDirectory
                                 ?? FileManager.default.urls(for: .downloadsDirectory, in: .userDomainMask).first?.path()
                                 ?? "~/Downloads"
                             await addDownload(
                                 url: url.absoluteString,
                                 fileName: fileName,
                                 saveDirectory: dir,
-                                connections: 8,
+                                connections: settings?.defaultConnectionCount ?? 8,
                                 headers: nil
                             )
                         }
@@ -196,7 +173,8 @@ struct ContentView: View {
                         .map { $0.trimmingCharacters(in: .whitespaces) }
                         .filter { URLMetadataService.isValidURL($0) }
                     Task { @MainActor in
-                        let dir = (try? AppSettings.current(in: modelContext))?.defaultSaveDirectory
+                        let settings = try? AppSettings.current(in: modelContext)
+                        let dir = settings?.defaultSaveDirectory
                             ?? FileManager.default.urls(for: .downloadsDirectory, in: .userDomainMask).first?.path()
                             ?? "~/Downloads"
                         for urlStr in urls {
@@ -205,7 +183,7 @@ struct ContentView: View {
                                 url: urlStr,
                                 fileName: fileName,
                                 saveDirectory: dir,
-                                connections: 8,
+                                connections: settings?.defaultConnectionCount ?? 8,
                                 headers: nil
                             )
                         }

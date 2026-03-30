@@ -64,6 +64,13 @@ final class Aria2RPCClient: Aria2RPCClientProtocol, @unchecked Sendable {
         try await call(method: "aria2.forceRemove", params: [.string(gid)])
     }
 
+    func removeDownloadResult(gid: String) async throws {
+        let _: String = try await call(
+            method: "aria2.removeDownloadResult",
+            params: [.string(gid)]
+        )
+    }
+
     func pause(gid: String) async throws -> String {
         try await call(method: "aria2.pause", params: [.string(gid)])
     }

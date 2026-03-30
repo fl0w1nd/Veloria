@@ -67,6 +67,15 @@ struct StatusBarView: View {
                  : String(localized: "aria2 未连接"))
                 .font(.caption)
                 .foregroundStyle(.secondary)
+
+            if !downloadService.isConnected {
+                Button(String(localized: "重新连接")) {
+                    Task { await downloadService.reconnect() }
+                }
+                .buttonStyle(.borderless)
+                .font(.caption)
+                .foregroundStyle(.blue)
+            }
         }
     }
 }

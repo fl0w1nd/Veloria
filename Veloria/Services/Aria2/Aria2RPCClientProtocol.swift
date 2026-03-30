@@ -20,6 +20,9 @@ protocol Aria2RPCClientProtocol: Sendable {
     /// Force remove a download by GID.
     func forceRemove(gid: String) async throws -> String
 
+    /// Clean up internal metadata for a completed/removed download.
+    func removeDownloadResult(gid: String) async throws
+
     /// Pause a download.
     func pause(gid: String) async throws -> String
 

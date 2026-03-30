@@ -22,13 +22,20 @@ enum NotificationService {
         center.setNotificationCategories([category])
     }
 
-    /// Post a "download complete" notification.
+    /// Post a "download complete" notification, respecting user preferences.
     @MainActor
-    static func notifyDownloadComplete(fileName: String, path: String) {
+    static func notifyDownloadComplete(
+        fileName: String,
+        path: String,
+        showNotification: Bool = true,
+        playSound: Bool = true
+    ) {
+        guard showNotification else { return }
+
         let content = UNMutableNotificationContent()
         content.title = String(localized: "下载完成")
         content.body = fileName
-        content.sound = .default
+        content.sound = playSound ? .default : nil
         content.categoryIdentifier = categoryIdentifier
         content.userInfo = ["filePath": path]
 

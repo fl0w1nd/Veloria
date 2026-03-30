@@ -119,9 +119,9 @@ struct DownloadServiceTests {
         #expect(item.retryCount == 1)
     }
 
-    @Test("setSpeedLimit sends correct option to aria2")
-    func speedLimit() async throws {
-        try await service.setSpeedLimit(bytesPerSecond: 1_048_576)
+    @Test("applySettingsChange sends correct options to aria2")
+    func settingsChange() async throws {
+        await service.applySettingsChange(["max-overall-download-limit": "1048576"])
         #expect(mockClient.changedOptions["max-overall-download-limit"] == "1048576")
     }
 }

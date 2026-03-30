@@ -31,4 +31,18 @@ enum Aria2Error: Error, LocalizedError, Sendable {
             "Request timed out"
         }
     }
+
+    /// True when aria2 reports "GID xxx is not found" — safe to ignore on remove.
+    var isGidNotFound: Bool {
+        if case .rpcRequestFailed(_, let message) = self {
+            return message.localizedCaseInsensitiveContains("not found")
+        }
+        return false
+    }
+
+    /// True when the error indicates a transport/connection-level failure.
+    var isConnectionError: Bool {
+        if case .rpcConnectionFailed = self { return true }
+        return false
+    }
 }

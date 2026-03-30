@@ -47,6 +47,11 @@ final class MockAria2RPCClient: Aria2RPCClientProtocol, @unchecked Sendable {
         return removeResult
     }
 
+    func removeDownloadResult(gid: String) async throws {
+        callLog.append("removeDownloadResult")
+        if let error = shouldThrow { throw error }
+    }
+
     func pause(gid: String) async throws -> String {
         callLog.append("pause")
         if let error = shouldThrow { throw error }

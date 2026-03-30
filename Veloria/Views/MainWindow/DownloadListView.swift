@@ -11,6 +11,9 @@ struct DownloadListView: View {
     @Query(sort: \DownloadItem.createdAt, order: .reverse) private var allItems: [DownloadItem]
     @Environment(\.modelContext) private var modelContext
     @Environment(DownloadService.self) private var downloadService
+    @State private var errorMessage: String?
+    @State private var pendingDeleteItems: [DownloadItem] = []
+    @State private var showDeleteConfirmation = false
 
     private var filteredItems: [DownloadItem] {
         var items = allItems
@@ -50,7 +53,7 @@ struct DownloadListView: View {
             }
         }
         .toolbar { toolbarContent }
-        .onDeleteCommand { deleteSelected() }
+        .onDeleteCommand { requestDelete(filteredItems.filter { selectedItems.contains($0.id) }) }
         .onKeyPress(.space) {
             togglePauseSelected()
             return .handled
@@ -58,6 +61,35 @@ struct DownloadListView: View {
         .onKeyPress(.return) {
             openSelected()
             return .handled
+        }
+        .alert(
+            String(localized: "操作失败"),
+            isPresented: .init(
+                get: { errorMessage != nil },
+                set: { if !$0 { errorMessage = nil } }
+            )
+        ) {
+            Button(String(localized: "好"), role: .cancel) {}
+        } message: {
+            if let errorMessage { Text(errorMessage) }
+        }
+        .confirmationDialog(
+            String(localized: "确认删除"),
+            isPresented: $showDeleteConfirmation,
+            titleVisibility: .visible
+        ) {
+            Button(String(localized: "仅删除记录"), role: .destructive) {
+                performDelete(deleteFile: false)
+            }
+            Button(String(localized: "删除记录和文件"), role: .destructive) {
+                performDelete(deleteFile: true)
+            }
+            Button(String(localized: "取消"), role: .cancel) {
+                pendingDeleteItems.removeAll()
+            }
+        } message: {
+            let count = pendingDeleteItems.count
+            Text(String(localized: "将删除 \(count) 项下载记录，此操作不可撤销。"))
         }
     }
 
@@ -124,7 +156,9 @@ struct DownloadListView: View {
             Button(String(localized: "暂停")) {
                 Task {
                     for item in items where item.status == .downloading {
-                        try? await downloadService.pauseDownload(item)
+                        do {
+                            try await downloadService.pauseDownload(item)
+                        } catch { errorMessage = error.localizedDescription }
                     }
                 }
             }
@@ -134,7 +168,9 @@ struct DownloadListView: View {
             Button(String(localized: "继续")) {
                 Task {
                     for item in items where item.status == .paused {
-                        try? await downloadService.resumeDownload(item)
+                        do {
+                            try await downloadService.resumeDownload(item)
+                        } catch { errorMessage = error.localizedDescription }
                     }
                 }
             }
@@ -144,7 +180,9 @@ struct DownloadListView: View {
             Button(String(localized: "重试")) {
                 Task {
                     for item in items where item.status == .failed {
-                        try? await downloadService.retryDownload(item)
+                        do {
+                            try await downloadService.retryDownload(item)
+                        } catch { errorMessage = error.localizedDescription }
                     }
                 }
             }
@@ -184,9 +222,28 @@ struct DownloadListView: View {
         Divider()
 
         Button(String(localized: "删除"), role: .destructive) {
-            Task {
-                for item in items {
-                    try? await downloadService.removeDownload(item)
+            requestDelete(items)
+        }
+    }
+
+    // MARK: - Delete Confirmation Flow
+
+    private func requestDelete(_ items: [DownloadItem]) {
+        guard !items.isEmpty else { return }
+        pendingDeleteItems = items
+        showDeleteConfirmation = true
+    }
+
+    private func performDelete(deleteFile: Bool) {
+        let items = pendingDeleteItems
+        pendingDeleteItems.removeAll()
+        selectedItems.subtract(items.map(\.id))
+        Task {
+            for item in items {
+                do {
+                    try await downloadService.removeDownload(item, deleteFile: deleteFile)
+                } catch {
+                    errorMessage = error.localizedDescription
                 }
             }
         }
@@ -194,27 +251,21 @@ struct DownloadListView: View {
 
     // MARK: - Keyboard Actions
 
-    private func deleteSelected() {
-        let items = filteredItems.filter { selectedItems.contains($0.id) }
-        Task {
-            for item in items {
-                try? await downloadService.removeDownload(item)
-            }
-        }
-        selectedItems.removeAll()
-    }
-
     private func togglePauseSelected() {
         let items = filteredItems.filter { selectedItems.contains($0.id) }
         Task {
             for item in items {
-                switch item.status {
-                case .downloading, .pending, .queued:
-                    try? await downloadService.pauseDownload(item)
-                case .paused:
-                    try? await downloadService.resumeDownload(item)
-                default:
-                    break
+                do {
+                    switch item.status {
+                    case .downloading, .pending, .queued:
+                        try await downloadService.pauseDownload(item)
+                    case .paused:
+                        try await downloadService.resumeDownload(item)
+                    default:
+                        break
+                    }
+                } catch {
+                    errorMessage = error.localizedDescription
                 }
             }
         }
@@ -277,7 +328,7 @@ struct DownloadListView: View {
             .help(String(localized: "全部继续"))
 
             Button {
-                deleteSelected()
+                requestDelete(filteredItems.filter { selectedItems.contains($0.id) })
             } label: {
                 Label(String(localized: "删除选中"), systemImage: "trash")
             }
