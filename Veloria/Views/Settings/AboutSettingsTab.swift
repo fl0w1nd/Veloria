@@ -6,9 +6,10 @@ struct AboutSettingsTab: View {
         VStack(spacing: 20) {
             Spacer()
 
-            Image(systemName: "arrow.down.circle.fill")
-                .font(.system(size: 64))
-                .foregroundStyle(.blue)
+            Image("BrandIcon")
+                .resizable()
+                .interpolation(.high)
+                .frame(width: 72, height: 72)
 
             Text("Veloria")
                 .font(.title.bold())

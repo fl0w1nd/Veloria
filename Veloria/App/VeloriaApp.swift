@@ -1,3 +1,4 @@
+import AppKit
 import SwiftUI
 import SwiftData
 
@@ -149,12 +150,22 @@ struct VeloriaApp: App {
             MenuBarView()
                 .environment(runtimeStore)
         } label: {
-            Label(
-                String(localized: "Veloria"),
-                systemImage: "arrow.down.circle.fill"
-            )
+            Label {
+                Text(String(localized: "Veloria"))
+            } icon: {
+                if let menuBarIcon {
+                    Image(nsImage: menuBarIcon)
+                }
+            }
         }
         .menuBarExtraStyle(.window)
+    }
+
+    private var menuBarIcon: NSImage? {
+        guard let image = NSImage(named: "MenubarIcon") else { return nil }
+        image.isTemplate = true
+        image.size = NSSize(width: 16, height: 16)
+        return image
     }
 
     @MainActor

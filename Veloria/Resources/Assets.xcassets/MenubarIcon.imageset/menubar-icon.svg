@@ -1,0 +1,10 @@
+<svg id="svg-menubar" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32" width="64px" height="64px">
+  <defs>
+    <mask id="mask-cutout-export">
+      <rect width="32" height="32" fill="white"/>
+      <polygon points="27,4.5 20.5,4.5 11.5,27.5 18,27.5" fill="black" stroke="black" stroke-width="2" stroke-linejoin="round"/>
+    </mask>
+  </defs>
+  <polygon points="5,4.5 11.5,4.5 20.5,27.5 14,27.5" fill="black" mask="url(#mask-cutout-export)"/>
+  <polygon points="27,4.5 20.5,4.5 11.5,27.5 18,27.5" fill="black"/>
+</svg>

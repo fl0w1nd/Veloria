@@ -1,0 +1,31 @@
+<svg id="svg-desktop" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" width="1024px" height="1024px">
+  <defs>
+    <linearGradient id="bg2" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#f8fafc"/>
+      <stop offset="100%" stop-color="#cbd5e1"/>
+    </linearGradient>
+    <linearGradient id="ribbonLeft" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#00f2fe"/>
+      <stop offset="100%" stop-color="#4facfe"/>
+    </linearGradient>
+    <linearGradient id="ribbonRight" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#e0c3fc"/>
+      <stop offset="100%" stop-color="#8ec5fc"/>
+    </linearGradient>
+    <linearGradient id="crossShadow" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#000000" stop-opacity="0"/>
+      <stop offset="100%" stop-color="#001533" stop-opacity="0.6"/>
+    </linearGradient>
+    <filter id="globalShadow">
+      <feDropShadow dx="0" dy="12" stdDeviation="10" flood-color="#4facfe" flood-opacity="0.3"/>
+    </filter>
+  </defs>
+  <rect width="256" height="256" rx="58" fill="url(#bg2)" stroke="#e2e8f0" stroke-width="1"/>
+  <g filter="url(#globalShadow)">
+    <polygon points="60,60 100,60 148,200 108,200" fill="url(#ribbonLeft)"/>
+    <polygon points="126,134 148,200 108,200" fill="url(#crossShadow)"/>
+    <polygon points="196,60 156,60 108,200 148,200" fill="url(#ribbonRight)" opacity="0.9"/>
+    <line x1="156" y1="60" x2="108" y2="200" stroke="#ffffff" stroke-width="2" opacity="0.8"/>
+    <line x1="100" y1="60" x2="126" y2="134" stroke="#ffffff" stroke-width="2" opacity="0.6"/>
+  </g>
+</svg>
