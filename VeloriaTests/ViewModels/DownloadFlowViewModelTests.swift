@@ -8,12 +8,14 @@ import Testing
 struct DownloadFlowViewModelTests {
     private let container: ModelContainer
     private let context: ModelContext
+    private let runtimeStore: DownloadRuntimeStore
 
     init() throws {
         let schema = Schema([DownloadItem.self, DownloadCategory.self, AppSettings.self])
         let configuration = ModelConfiguration(isStoredInMemoryOnly: true)
         container = try ModelContainer(for: schema, configurations: [configuration])
         context = container.mainContext
+        runtimeStore = DownloadRuntimeStore()
     }
 
     private func makeSnapshot(
@@ -74,13 +76,16 @@ struct DownloadFlowViewModelTests {
         )
     }
 
+    /// Insert a DownloadItem into SwiftData and register it in the runtime store.
     @discardableResult
     private func insertItem(
         id: UUID = UUID(),
         gid: String?,
         fileName: String = "example.zip",
-        context: ModelContext
-    ) throws -> DownloadItem {
+        totalBytes: Int64? = nil,
+        downloadedBytes: Int64 = 0,
+        status: DownloadStatus = .pending
+    ) throws -> TaskRuntimeState {
         let item = DownloadItem(
             url: "https://example.com/\(fileName)",
             fileName: fileName,
@@ -88,14 +93,23 @@ struct DownloadFlowViewModelTests {
         )
         item.id = id
         item.aria2Gid = gid
+        item.totalBytes = totalBytes
+        item.downloadedBytes = downloadedBytes
+        item.status = status
         context.insert(item)
         try context.save()
-        return item
+
+        let runtimeTask = TaskRuntimeState(from: item)
+        runtimeStore.register(runtimeTask)
+        return runtimeTask
     }
 
     @Test("Ingest snapshot updates global buffers")
     func ingestSnapshotUpdatesBuffers() {
-        let vm = DownloadFlowViewModel(rpcClient: MockAria2RPCClient())
+        let vm = DownloadFlowViewModel(
+            rpcClient: MockAria2RPCClient(),
+            runtimeStore: runtimeStore
+        )
 
         vm.ingestSnapshot(makeSnapshot(downloadSpeed: 5000, uploadSpeed: 1000))
 
@@ -105,7 +119,10 @@ struct DownloadFlowViewModelTests {
 
     @Test("Session transfer totals use per-task deltas")
     func sessionTransferTotalsUsePerTaskDeltas() {
-        let vm = DownloadFlowViewModel(rpcClient: MockAria2RPCClient())
+        let vm = DownloadFlowViewModel(
+            rpcClient: MockAria2RPCClient(),
+            runtimeStore: runtimeStore
+        )
 
         vm.ingestSnapshot(
             makeSnapshot(
@@ -144,7 +161,10 @@ struct DownloadFlowViewModelTests {
 
     @Test("Session download totals keep final chunk after task moves to stopped")
     func sessionTotalsIncludeFinalStoppedChunk() {
-        let vm = DownloadFlowViewModel(rpcClient: MockAria2RPCClient())
+        let vm = DownloadFlowViewModel(
+            rpcClient: MockAria2RPCClient(),
+            runtimeStore: runtimeStore
+        )
 
         vm.ingestSnapshot(
             makeSnapshot(
@@ -167,7 +187,10 @@ struct DownloadFlowViewModelTests {
 
     @Test("Session upload totals do not re-add cumulative upload length")
     func sessionUploadTotalsDoNotReAddCumulativeValues() {
-        let vm = DownloadFlowViewModel(rpcClient: MockAria2RPCClient())
+        let vm = DownloadFlowViewModel(
+            rpcClient: MockAria2RPCClient(),
+            runtimeStore: runtimeStore
+        )
 
         vm.ingestSnapshot(
             makeSnapshot(
@@ -198,10 +221,13 @@ struct DownloadFlowViewModelTests {
 
     @Test("Selected task chart stays visible and falls to zero after pause")
     func selectedTaskChartFallsToZeroAfterPause() throws {
-        let vm = DownloadFlowViewModel(rpcClient: MockAria2RPCClient())
-        let item = try insertItem(gid: "gid-a", fileName: "paused.zip", context: context)
+        let vm = DownloadFlowViewModel(
+            rpcClient: MockAria2RPCClient(),
+            runtimeStore: runtimeStore
+        )
+        let task = try insertItem(gid: "gid-a", fileName: "paused.zip")
 
-        vm.showTask(for: item.id, modelContext: context)
+        vm.showTask(for: task.id)
 
         vm.ingestSnapshot(
             makeSnapshot(
@@ -225,32 +251,33 @@ struct DownloadFlowViewModelTests {
 
     @Test("Selecting one item immediately enters task mode")
     func selectingItemImmediatelyEntersTaskMode() throws {
-        let vm = DownloadFlowViewModel(rpcClient: MockAria2RPCClient())
-        let item = try insertItem(gid: nil, fileName: "instant.pkg", context: context)
+        let vm = DownloadFlowViewModel(
+            rpcClient: MockAria2RPCClient(),
+            runtimeStore: runtimeStore
+        )
+        let task = try insertItem(gid: nil, fileName: "instant.pkg")
 
-        vm.handleSelectionChange([item.id], modelContext: context)
+        vm.handleSelectionChange([task.id])
 
         #expect(vm.isShowingTaskDetail)
-        #expect(vm.selectedItemID == item.id)
+        #expect(vm.selectedItemID == task.id)
         #expect(vm.selectedTaskTitle == "instant.pkg")
         #expect(vm.selectedGID == nil)
     }
 
-    @Test("Deselection is delayed to ignore transient empty selection")
-    func deselectionIsDelayed() async throws {
-        let vm = DownloadFlowViewModel(rpcClient: MockAria2RPCClient())
-        let item = try insertItem(gid: "gid-a", context: context)
+    @Test("Deselection clears task mode")
+    func deselectionClearsTaskMode() throws {
+        let vm = DownloadFlowViewModel(
+            rpcClient: MockAria2RPCClient(),
+            runtimeStore: runtimeStore
+        )
+        let task = try insertItem(gid: "gid-a")
 
-        vm.handleSelectionChange([item.id], modelContext: context)
-        vm.handleSelectionChange([], modelContext: context)
-
-        #expect(vm.selectedItemID == item.id)
+        vm.handleSelectionChange([task.id])
         #expect(vm.isShowingTaskDetail)
 
-        try await Task.sleep(for: .milliseconds(220))
-
+        vm.handleSelectionChange([])
         #expect(vm.selectedItemID == nil)
-        #expect(vm.selectedGID == nil)
         #expect(vm.isShowingTaskDetail == false)
     }
 
@@ -258,19 +285,19 @@ struct DownloadFlowViewModelTests {
     func disconnectPreservesTaskMode() async throws {
         let client = MockAria2RPCClient()
         client.tellStatusResult = makeStatus(gid: "gid-a")
-        let vm = DownloadFlowViewModel(rpcClient: client)
-        let item = try insertItem(gid: "gid-a", context: context)
+        let vm = DownloadFlowViewModel(rpcClient: client, runtimeStore: runtimeStore)
+        let task = try insertItem(gid: "gid-a")
 
         vm.isPanelVisible = true
         vm.ingestSnapshot(makeSnapshot(activeTasks: [makeStatus(gid: "gid-a")]))
-        vm.handleSelectionChange([item.id], modelContext: context)
+        vm.handleSelectionChange([task.id])
         try await Task.sleep(for: .milliseconds(50))
 
         vm.handleDisconnect()
 
         #expect(vm.activeTasks.isEmpty)
         #expect(vm.globalStat == nil)
-        #expect(vm.selectedItemID == item.id)
+        #expect(vm.selectedItemID == task.id)
         #expect(vm.isShowingTaskDetail)
         #expect(vm.selectedGID == nil)
         #expect(vm.taskDetail == nil)
@@ -278,52 +305,69 @@ struct DownloadFlowViewModelTests {
 
     @Test("refreshSelection follows aria2 gid changes without leaving task mode")
     func refreshSelectionFollowsGIDChanges() throws {
-        let vm = DownloadFlowViewModel(rpcClient: MockAria2RPCClient())
-        let item = try insertItem(gid: "gid-a", fileName: "sample.iso", context: context)
+        let vm = DownloadFlowViewModel(
+            rpcClient: MockAria2RPCClient(),
+            runtimeStore: runtimeStore
+        )
+        let task = try insertItem(gid: "gid-a", fileName: "sample.iso")
 
-        vm.handleSelectionChange([item.id], modelContext: context)
+        vm.handleSelectionChange([task.id])
         #expect(vm.selectedGID == "gid-a")
 
-        item.aria2Gid = "gid-b"
-        try context.save()
+        var updated = task
+        updated.aria2Gid = "gid-b"
+        runtimeStore.register(updated)
+        runtimeStore.updateGID(for: task.id, newGID: "gid-b")
 
-        vm.refreshSelection(modelContext: context)
+        vm.refreshSelection()
 
-        #expect(vm.selectedItemID == item.id)
+        #expect(vm.selectedItemID == task.id)
         #expect(vm.selectedTaskTitle == "sample.iso")
         #expect(vm.selectedGID == "gid-b")
     }
 
     @Test("refreshSelection updates persisted fallback bytes")
     func refreshSelectionUpdatesPersistedFallbackBytes() throws {
-        let vm = DownloadFlowViewModel(rpcClient: MockAria2RPCClient())
-        let item = try insertItem(gid: "gid-a", fileName: "sample.iso", context: context)
-        item.totalBytes = 1_000
-        item.downloadedBytes = 250
-        try context.save()
+        let vm = DownloadFlowViewModel(
+            rpcClient: MockAria2RPCClient(),
+            runtimeStore: runtimeStore
+        )
+        let task = try insertItem(
+            gid: "gid-a",
+            fileName: "sample.iso",
+            totalBytes: 1_000,
+            downloadedBytes: 250
+        )
 
-        vm.handleSelectionChange([item.id], modelContext: context)
+        vm.handleSelectionChange([task.id])
         #expect(vm.selectedItemTotalBytes == 1_000)
         #expect(vm.selectedItemDownloadedBytes == 250)
 
-        item.downloadedBytes = 600
-        try context.save()
+        var updated = task
+        updated.downloadedBytes = 600
+        runtimeStore.register(updated)
 
-        vm.refreshSelection(modelContext: context)
+        vm.refreshSelection()
 
         #expect(vm.selectedItemDownloadedBytes == 600)
     }
 
     @Test("paused single file detail falls back to persisted bytes")
     func pausedSingleFileDetailFallsBackToPersistedBytes() throws {
-        let vm = DownloadFlowViewModel(rpcClient: MockAria2RPCClient())
-        let item = try insertItem(gid: "gid-a", fileName: "sample.iso", context: context)
-        item.totalBytes = 1_000
-        item.downloadedBytes = 250
-        item.status = .paused
-        try context.save()
+        let vm = DownloadFlowViewModel(
+            rpcClient: MockAria2RPCClient(),
+            runtimeStore: runtimeStore
+        )
+        _ = try insertItem(
+            gid: "gid-a",
+            fileName: "sample.iso",
+            totalBytes: 1_000,
+            downloadedBytes: 250,
+            status: .paused
+        )
+        let taskID = runtimeStore.tasks.values.first(where: { $0.aria2Gid == "gid-a" })!.id
 
-        vm.handleSelectionChange([item.id], modelContext: context)
+        vm.handleSelectionChange([taskID])
 
         #expect(vm.effectiveSelectedTotalBytes(liveTotal: 0, status: .paused) == 1_000)
         #expect(vm.effectiveSelectedCompletedBytes(liveCompleted: 0, status: .paused) == 250)
@@ -367,17 +411,17 @@ struct DownloadFlowViewModelTests {
             )
         }
 
-        let vm = DownloadFlowViewModel(rpcClient: client)
-        let itemA = try insertItem(gid: "gid-a", fileName: "a.iso", context: context)
-        let itemB = try insertItem(gid: "gid-b", fileName: "b.iso", context: context)
+        let vm = DownloadFlowViewModel(rpcClient: client, runtimeStore: runtimeStore)
+        let taskA = try insertItem(gid: "gid-a", fileName: "a.iso")
+        let taskB = try insertItem(gid: "gid-b", fileName: "b.iso")
 
         vm.isPanelVisible = true
-        vm.handleSelectionChange([itemA.id], modelContext: context)
+        vm.handleSelectionChange([taskA.id])
         try await Task.sleep(for: .milliseconds(20))
-        vm.handleSelectionChange([itemB.id], modelContext: context)
+        vm.handleSelectionChange([taskB.id])
         try await Task.sleep(for: .milliseconds(280))
 
-        #expect(vm.selectedItemID == itemB.id)
+        #expect(vm.selectedItemID == taskB.id)
         #expect(vm.selectedTaskTitle == "b.iso")
         #expect(vm.selectedGID == "gid-b")
         #expect(vm.taskDetail?.status?.gid == "gid-b")

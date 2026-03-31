@@ -1,8 +1,10 @@
 import AppKit
 import SwiftUI
-import SwiftData
 
 /// Main content area displaying the list of downloads with a rich table.
+///
+/// Reads from `DownloadRuntimeStore` instead of SwiftData `@Query`,
+/// eliminating high-frequency database-driven redraws.
 struct DownloadListView: View {
     let filter: SidebarFilter
     @Binding var searchText: String
@@ -11,14 +13,14 @@ struct DownloadListView: View {
     @Binding var showBatchAdd: Bool
     let onItemClick: (UUID) -> Void
     let onBackgroundClick: () -> Void
-    @Query(sort: \DownloadItem.createdAt, order: .reverse) private var allItems: [DownloadItem]
-    @Environment(DownloadService.self) private var downloadService
+    @Environment(DownloadRuntimeStore.self) private var runtimeStore
+    @Environment(DownloadCommandService.self) private var commandService
     @State private var errorMessage: String?
-    @State private var pendingDeleteItems: [DownloadItem] = []
+    @State private var pendingDeleteItems: [TaskRuntimeState] = []
     @State private var showDeleteConfirmation = false
 
-    private var filteredItems: [DownloadItem] {
-        var items = allItems
+    private var filteredItems: [TaskRuntimeState] {
+        var items = runtimeStore.sortedTasks
 
         switch filter {
         case .all:
@@ -32,7 +34,7 @@ struct DownloadListView: View {
         case .failed:
             items = items.filter { $0.status == .failed }
         case .category(let categoryId):
-            items = items.filter { $0.category?.id == categoryId }
+            items = items.filter { $0.categoryID == categoryId }
         }
 
         if !searchText.isEmpty {
@@ -98,13 +100,13 @@ struct DownloadListView: View {
     // MARK: - Download Table
 
     private var downloadTable: some View {
-        Table(of: DownloadItem.self, selection: $selectedItems) {
-            TableColumn("") { item in
-                DownloadRowView(item: item)
+        Table(of: TaskRuntimeState.self, selection: $selectedItems) {
+            TableColumn("") { task in
+                DownloadRowView(task: task)
             }
         } rows: {
-            ForEach(filteredItems) { item in
-                TableRow(item)
+            ForEach(filteredItems) { task in
+                TableRow(task)
             }
         }
         .tableColumnHeaders(.hidden)
@@ -121,7 +123,6 @@ struct DownloadListView: View {
         }
     }
 
-
     // MARK: - Context Menu
 
     @ViewBuilder
@@ -133,7 +134,7 @@ struct DownloadListView: View {
                 Task {
                     for item in items where item.status == .downloading {
                         do {
-                            try await downloadService.pauseDownload(item)
+                            try await commandService.pauseDownload(id: item.id)
                         } catch { errorMessage = error.localizedDescription }
                     }
                 }
@@ -145,7 +146,7 @@ struct DownloadListView: View {
                 Task {
                     for item in items where item.status == .paused {
                         do {
-                            try await downloadService.resumeDownload(item)
+                            try await commandService.resumeDownload(id: item.id)
                         } catch { errorMessage = error.localizedDescription }
                     }
                 }
@@ -157,7 +158,7 @@ struct DownloadListView: View {
                 Task {
                     for item in items where item.status == .failed {
                         do {
-                            try await downloadService.retryDownload(item)
+                            try await commandService.retryDownload(id: item.id)
                         } catch { errorMessage = error.localizedDescription }
                     }
                 }
@@ -169,22 +170,21 @@ struct DownloadListView: View {
         if items.contains(where: { $0.status == .completed }) {
             Button(String(localized: "打开文件")) {
                 for item in items where item.status == .completed {
-                    let path = (item.saveDirectory as NSString)
-                        .appendingPathComponent(item.fileName)
-                    NSWorkspace.shared.open(URL(fileURLWithPath: path))
+                    NSWorkspace.shared.open(URL(fileURLWithPath: item.filePath))
                 }
             }
         }
 
         Button(String(localized: "在 Finder 中显示")) {
             for item in items {
-                let path = (item.saveDirectory as NSString)
-                    .appendingPathComponent(item.fileName)
-                let url = URL(fileURLWithPath: path)
-                if FileManager.default.fileExists(atPath: path) {
+                let url = URL(fileURLWithPath: item.filePath)
+                if FileManager.default.fileExists(atPath: item.filePath) {
                     NSWorkspace.shared.activateFileViewerSelecting([url])
                 } else {
-                    NSWorkspace.shared.selectFile(nil, inFileViewerRootedAtPath: item.saveDirectory)
+                    NSWorkspace.shared.selectFile(
+                        nil,
+                        inFileViewerRootedAtPath: item.saveDirectory
+                    )
                 }
             }
         }
@@ -204,7 +204,7 @@ struct DownloadListView: View {
 
     // MARK: - Delete Confirmation Flow
 
-    private func requestDelete(_ items: [DownloadItem]) {
+    private func requestDelete(_ items: [TaskRuntimeState]) {
         guard !items.isEmpty else { return }
         pendingDeleteItems = items
         showDeleteConfirmation = true
@@ -217,7 +217,10 @@ struct DownloadListView: View {
         Task {
             for item in items {
                 do {
-                    try await downloadService.removeDownload(item, deleteFile: deleteFile)
+                    try await commandService.removeDownload(
+                        id: item.id,
+                        deleteFile: deleteFile
+                    )
                 } catch {
                     errorMessage = error.localizedDescription
                 }
@@ -234,9 +237,9 @@ struct DownloadListView: View {
                 do {
                     switch item.status {
                     case .downloading, .pending, .queued:
-                        try await downloadService.pauseDownload(item)
+                        try await commandService.pauseDownload(id: item.id)
                     case .paused:
-                        try await downloadService.resumeDownload(item)
+                        try await commandService.resumeDownload(id: item.id)
                     default:
                         break
                     }
@@ -250,8 +253,7 @@ struct DownloadListView: View {
     private func openSelected() {
         let items = visibleSelectedItems
         for item in items where item.status == .completed {
-            let path = (item.saveDirectory as NSString).appendingPathComponent(item.fileName)
-            NSWorkspace.shared.open(URL(fileURLWithPath: path))
+            NSWorkspace.shared.open(URL(fileURLWithPath: item.filePath))
         }
     }
 
@@ -272,34 +274,30 @@ struct DownloadListView: View {
 
     // MARK: - Toolbar
 
-    /// Selected items that are currently visible in the filtered list.
-    private var visibleSelectedItems: [DownloadItem] {
+    private var visibleSelectedItems: [TaskRuntimeState] {
         filteredItems.filter { selectedItems.contains($0.id) }
     }
 
-    /// Whether the pause/resume buttons should target visible selected items.
     private var hasVisibleSelection: Bool { !visibleSelectedItems.isEmpty }
 
-    /// Selected items that can be paused (downloading / pending / queued).
-    private var pausableSelected: [DownloadItem] {
+    private var pausableSelected: [TaskRuntimeState] {
         visibleSelectedItems.filter {
             $0.status == .downloading || $0.status == .pending || $0.status == .queued
         }
     }
 
-    /// Selected items that can be resumed (paused).
-    private var resumableSelected: [DownloadItem] {
+    private var resumableSelected: [TaskRuntimeState] {
         visibleSelectedItems.filter { $0.status == .paused }
     }
 
-    /// Whether any download in the list is currently active (for global mode).
     private var hasActiveDownloads: Bool {
-        allItems.contains { $0.status == .downloading || $0.status == .pending || $0.status == .queued }
+        runtimeStore.tasks.values.contains {
+            $0.status == .downloading || $0.status == .pending || $0.status == .queued
+        }
     }
 
-    /// Whether any download in the list is currently paused (for global mode).
     private var hasPausedDownloads: Bool {
-        allItems.contains { $0.status == .paused }
+        runtimeStore.tasks.values.contains { $0.status == .paused }
     }
 
     @ToolbarContentBuilder
@@ -319,12 +317,11 @@ struct DownloadListView: View {
             }
             .help(String(localized: "批量添加下载"))
 
-            // Smart pause button: selection-aware
             Button {
                 if hasVisibleSelection {
                     Task { await pauseSelected() }
                 } else {
-                    Task { await downloadService.pauseAll() }
+                    Task { await commandService.pauseAll() }
                 }
             } label: {
                 Label(
@@ -341,12 +338,11 @@ struct DownloadListView: View {
             )
             .disabled(hasVisibleSelection ? pausableSelected.isEmpty : !hasActiveDownloads)
 
-            // Smart resume button: selection-aware
             Button {
                 if hasVisibleSelection {
                     Task { await resumeSelected() }
                 } else {
-                    Task { await downloadService.resumeAll() }
+                    Task { await commandService.resumeAll() }
                 }
             } label: {
                 Label(
@@ -371,7 +367,6 @@ struct DownloadListView: View {
             .help(String(localized: "删除选中项"))
             .disabled(visibleSelectedItems.isEmpty)
         }
-
     }
 
     // MARK: - Selection-scoped Actions
@@ -379,7 +374,7 @@ struct DownloadListView: View {
     private func pauseSelected() async {
         for item in pausableSelected {
             do {
-                try await downloadService.pauseDownload(item)
+                try await commandService.pauseDownload(id: item.id)
             } catch {
                 errorMessage = error.localizedDescription
             }
@@ -389,7 +384,7 @@ struct DownloadListView: View {
     private func resumeSelected() async {
         for item in resumableSelected {
             do {
-                try await downloadService.resumeDownload(item)
+                try await commandService.resumeDownload(id: item.id)
             } catch {
                 errorMessage = error.localizedDescription
             }
@@ -399,11 +394,6 @@ struct DownloadListView: View {
 
 // MARK: - AppKit Click Observer
 
-/// Bridges AppKit hit-testing to provide reliable row/background click
-/// detection on the underlying NSTableView. SwiftUI Table(selection:)
-/// emits transient empty selections during @Query-driven refreshes,
-/// which can swallow user clicks. This observer operates at the AppKit
-/// layer where gesture recognition is unaffected by SwiftUI diffing.
 private struct TableClickObserver: NSViewRepresentable {
     let rowIDs: [UUID]
     let onItemClick: (UUID) -> Void
@@ -435,13 +425,19 @@ private struct TableClickObserver: NSViewRepresentable {
         private weak var observedClipView: NSClipView?
         private weak var tableView: NSTableView?
         private lazy var recognizer: NSClickGestureRecognizer = {
-            let recognizer = NSClickGestureRecognizer(target: self, action: #selector(handleClick(_:)))
+            let recognizer = NSClickGestureRecognizer(
+                target: self,
+                action: #selector(handleClick(_:))
+            )
             recognizer.delegate = self
             recognizer.buttonMask = 0x1
             return recognizer
         }()
 
-        init(onItemClick: @escaping (UUID) -> Void, onBackgroundClick: @escaping () -> Void) {
+        init(
+            onItemClick: @escaping (UUID) -> Void,
+            onBackgroundClick: @escaping () -> Void
+        ) {
             self.onItemClick = onItemClick
             self.onBackgroundClick = onBackgroundClick
         }
@@ -476,7 +472,10 @@ private struct TableClickObserver: NSViewRepresentable {
             guard let observedClipView, let tableView else { return }
 
             let locationInClipView = recognizer.location(in: observedClipView)
-            let locationInTable = tableView.convert(locationInClipView, from: observedClipView)
+            let locationInTable = tableView.convert(
+                locationInClipView,
+                from: observedClipView
+            )
             let row = tableView.row(at: locationInTable)
 
             guard row >= 0, row < rowIDs.count else {

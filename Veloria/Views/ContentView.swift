@@ -1,5 +1,4 @@
 import SwiftUI
-import SwiftData
 import UniformTypeIdentifiers
 
 /// Root view hosting the sidebar navigation, main download list, and status bar.
@@ -12,8 +11,9 @@ struct ContentView: View {
     @State private var isDropTargeted = false
     @State private var errorMessage: String?
     @State private var showFlowPanel = true
-    @Environment(\.modelContext) private var modelContext
-    @Environment(DownloadService.self) private var downloadService
+    @Environment(DownloadRuntimeStore.self) private var runtimeStore
+    @Environment(DownloadCommandService.self) private var commandService
+    @Environment(EngineSessionCoordinator.self) private var coordinator
     @Environment(DownloadFlowViewModel.self) private var flowViewModel
 
     var body: some View {
@@ -32,7 +32,7 @@ struct ContentView: View {
                         onItemClick: { itemID in
                             selectedItems = [itemID]
                             guard showFlowPanel else { return }
-                            flowViewModel.showTask(for: itemID, modelContext: modelContext)
+                            flowViewModel.showTask(for: itemID)
                         },
                         onBackgroundClick: {
                             selectedItems.removeAll()
@@ -54,11 +54,11 @@ struct ContentView: View {
                         .transition(.move(edge: .trailing).combined(with: .opacity))
                 }
             }
-            .onChange(of: downloadService.snapshotVersion) {
-                if let snapshot = downloadService.latestSnapshot {
+            .onChange(of: runtimeStore.snapshotVersion) {
+                if let snapshot = coordinator.latestSnapshot {
                     flowViewModel.ingestSnapshot(snapshot)
                     if showFlowPanel {
-                        flowViewModel.refreshSelection(modelContext: modelContext)
+                        flowViewModel.refreshSelection()
                     }
                 } else {
                     flowViewModel.handleDisconnect()
@@ -66,12 +66,12 @@ struct ContentView: View {
             }
             .onAppear {
                 flowViewModel.isPanelVisible = showFlowPanel
-                flowViewModel.refreshSelection(modelContext: modelContext)
-                flowViewModel.handleSelectionChange(selectedItems, modelContext: modelContext)
+                flowViewModel.refreshSelection()
+                flowViewModel.handleSelectionChange(selectedItems)
             }
             .onChange(of: selectedItems) { _, newSelection in
                 guard showFlowPanel else { return }
-                flowViewModel.handleSelectionChange(newSelection, modelContext: modelContext)
+                flowViewModel.handleSelectionChange(newSelection)
             }
         }
         .navigationTitle("")
@@ -122,8 +122,8 @@ struct ContentView: View {
             }
             flowViewModel.isPanelVisible = showFlowPanel
             if showFlowPanel {
-                flowViewModel.refreshSelection(modelContext: modelContext)
-                flowViewModel.handleSelectionChange(selectedItems, modelContext: modelContext)
+                flowViewModel.refreshSelection()
+                flowViewModel.handleSelectionChange(selectedItems)
             }
         }
         .onDisappear {
@@ -161,12 +161,12 @@ struct ContentView: View {
         connections: Int,
         headers: [String: String]?
     ) async {
-        guard downloadService.isConnected else {
+        guard runtimeStore.isConnected else {
             errorMessage = String(localized: "aria2 未连接，无法添加下载。请检查连接后重试。")
             return
         }
         do {
-            _ = try await downloadService.addDownload(
+            _ = try await commandService.addDownload(
                 url: url,
                 fileName: fileName,
                 saveDirectory: saveDirectory,
@@ -194,7 +194,10 @@ struct ContentView: View {
         }
         .overlay(
             RoundedRectangle(cornerRadius: 12)
-                .strokeBorder(.blue.opacity(0.4), style: StrokeStyle(lineWidth: 2, dash: [8]))
+                .strokeBorder(
+                    .blue.opacity(0.4),
+                    style: StrokeStyle(lineWidth: 2, dash: [8])
+                )
                 .padding(8)
         )
         .allowsHitTesting(false)
@@ -206,10 +209,15 @@ struct ContentView: View {
                 _ = provider.loadObject(ofClass: URL.self) { url, _ in
                     if let url, URLMetadataService.isValidURL(url.absoluteString) {
                         Task { @MainActor in
-                            let settings = try? AppSettings.current(in: modelContext)
-                            let fileName = URLMetadataService.extractFileName(from: url.absoluteString)
+                            let settings = try? coordinator.repository.currentSettings()
+                            let fileName = URLMetadataService.extractFileName(
+                                from: url.absoluteString
+                            )
                             let dir = settings?.defaultSaveDirectory
-                                ?? FileManager.default.urls(for: .downloadsDirectory, in: .userDomainMask).first?.path()
+                                ?? FileManager.default.urls(
+                                    for: .downloadsDirectory,
+                                    in: .userDomainMask
+                                ).first?.path()
                                 ?? "~/Downloads"
                             await addDownload(
                                 url: url.absoluteString,
@@ -228,9 +236,12 @@ struct ContentView: View {
                         .map { $0.trimmingCharacters(in: .whitespaces) }
                         .filter { URLMetadataService.isValidURL($0) }
                     Task { @MainActor in
-                        let settings = try? AppSettings.current(in: modelContext)
+                        let settings = try? coordinator.repository.currentSettings()
                         let dir = settings?.defaultSaveDirectory
-                            ?? FileManager.default.urls(for: .downloadsDirectory, in: .userDomainMask).first?.path()
+                            ?? FileManager.default.urls(
+                                for: .downloadsDirectory,
+                                in: .userDomainMask
+                            ).first?.path()
                             ?? "~/Downloads"
                         for urlStr in urls {
                             let fileName = URLMetadataService.extractFileName(from: urlStr)

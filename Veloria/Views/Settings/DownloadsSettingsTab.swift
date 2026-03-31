@@ -4,7 +4,7 @@ import SwiftData
 /// Download preferences: concurrency, connections, retries.
 struct DownloadsSettingsTab: View {
     @Environment(\.modelContext) private var modelContext
-    @Environment(DownloadService.self) private var downloadService
+    @Environment(EngineSessionCoordinator.self) private var coordinator
     @State private var settings: AppSettings?
 
     var body: some View {
@@ -22,7 +22,7 @@ struct DownloadsSettingsTab: View {
                         .frame(width: 80)
                         .onChange(of: settings.maxConcurrentDownloads) {
                             Task {
-                                await downloadService.applySettingsChange([
+                                await coordinator.applySettingsChange([
                                     "max-concurrent-downloads": String(settings.maxConcurrentDownloads)
                                 ])
                             }

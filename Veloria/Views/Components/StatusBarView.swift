@@ -1,11 +1,13 @@
 import SwiftUI
-import SwiftData
 
-/// Bottom status bar: connection status · task counts · global speed (download + upload).
+/// Bottom status bar: connection status, task counts, global speed.
+///
+/// Reads entirely from `DownloadRuntimeStore` and `DownloadFlowViewModel`.
+/// No `@Query` — the runtime store is the single truth source.
 struct StatusBarView: View {
-    @Query private var allItems: [DownloadItem]
-    @Environment(DownloadService.self) private var downloadService
+    @Environment(DownloadRuntimeStore.self) private var runtimeStore
     @Environment(DownloadFlowViewModel.self) private var flowViewModel
+    @Environment(EngineSessionCoordinator.self) private var coordinator
 
     private var totalDownloadSpeed: Int64 {
         flowViewModel.globalStat?.currentDownloadSpeed ?? 0
@@ -28,7 +30,7 @@ struct StatusBarView: View {
             Label(
                 String(
                     format: String(localized: "总任务 %@"),
-                    "\(allItems.count)"
+                    "\(runtimeStore.taskCount)"
                 ),
                 systemImage: "arrow.down.to.line"
             )
@@ -87,17 +89,17 @@ struct StatusBarView: View {
     private var connectionIndicator: some View {
         HStack(spacing: 4) {
             Circle()
-                .fill(downloadService.isConnected ? .green : .red)
+                .fill(runtimeStore.isConnected ? .green : .red)
                 .frame(width: 6, height: 6)
-            Text(downloadService.isConnected
+            Text(runtimeStore.isConnected
                  ? String(localized: "本机 aria2 已连接")
                  : String(localized: "本机 aria2 未连接"))
                 .font(.caption)
                 .foregroundStyle(.secondary)
 
-            if !downloadService.isConnected {
+            if !runtimeStore.isConnected {
                 Button(String(localized: "重新连接")) {
-                    Task { await downloadService.reconnect() }
+                    Task { await coordinator.reconnect() }
                 }
                 .buttonStyle(.borderless)
                 .font(.caption)

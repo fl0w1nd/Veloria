@@ -4,7 +4,7 @@ import SwiftData
 /// Advanced settings: aria2 configuration, proxy, user agent.
 struct AdvancedSettingsTab: View {
     @Environment(\.modelContext) private var modelContext
-    @Environment(DownloadService.self) private var downloadService
+    @Environment(EngineSessionCoordinator.self) private var coordinator
     @State private var settings: AppSettings?
     @State private var showRestartHint = false
 
@@ -47,7 +47,7 @@ struct AdvancedSettingsTab: View {
                         .frame(width: 220)
                         .onSubmit {
                             Task {
-                                await downloadService.applySettingsChange([
+                                await coordinator.applySettingsChange([
                                     "all-proxy": settings.proxyURL ?? ""
                                 ])
                             }
@@ -65,7 +65,7 @@ struct AdvancedSettingsTab: View {
                         .frame(width: 220)
                         .onSubmit {
                             Task {
-                                await downloadService.applySettingsChange([
+                                await coordinator.applySettingsChange([
                                     "user-agent": settings.userAgent
                                 ])
                             }

@@ -1,15 +1,14 @@
 import SwiftUI
-import SwiftData
 
 /// Menu bar dropdown showing active downloads and quick actions.
+///
+/// Reads from `DownloadRuntimeStore` instead of SwiftData `@Query`.
 struct MenuBarView: View {
-    @Query(
-        filter: #Predicate<DownloadItem> {
-            $0.statusRawValue == "downloading" || $0.statusRawValue == "pending"
-        },
-        sort: \DownloadItem.createdAt,
-        order: .reverse
-    ) private var activeItems: [DownloadItem]
+    @Environment(DownloadRuntimeStore.self) private var runtimeStore
+
+    private var activeItems: [TaskRuntimeState] {
+        runtimeStore.menuBarTasks
+    }
 
     var body: some View {
         VStack(spacing: 0) {
@@ -27,9 +26,9 @@ struct MenuBarView: View {
             } else {
                 ScrollView {
                     LazyVStack(spacing: 0) {
-                        ForEach(activeItems) { item in
-                            menuBarRow(for: item)
-                            if item.id != activeItems.last?.id {
+                        ForEach(activeItems) { task in
+                            menuBarRow(for: task)
+                            if task.id != activeItems.last?.id {
                                 Divider()
                                     .padding(.horizontal, 12)
                             }
@@ -63,34 +62,34 @@ struct MenuBarView: View {
         .frame(width: 340)
     }
 
-    private func menuBarRow(for item: DownloadItem) -> some View {
+    private func menuBarRow(for task: TaskRuntimeState) -> some View {
         VStack(alignment: .leading, spacing: 6) {
             HStack(spacing: 8) {
-                FileTypeIcon(fileName: item.fileName)
+                FileTypeIcon(fileName: task.fileName)
                     .frame(width: 18, height: 18)
 
-                Text(item.fileName)
+                Text(task.fileName)
                     .lineLimit(1)
                     .truncationMode(.middle)
                     .font(.callout)
 
                 Spacer()
 
-                if item.status == .downloading {
-                    Text(ByteCountFormatter.formattedSpeed(item.speed))
+                if task.status == .downloading {
+                    Text(ByteCountFormatter.formattedSpeed(task.speed))
                         .font(.caption)
                         .monospacedDigit()
                         .foregroundStyle(.blue)
                 }
             }
 
-            if item.status == .downloading {
+            if task.status == .downloading {
                 HStack(spacing: 8) {
-                    ProgressView(value: item.progress)
+                    ProgressView(value: task.progress)
                         .progressViewStyle(.linear)
                         .tint(.blue)
 
-                    Text("\(Int(item.progress * 100))%")
+                    Text("\(Int(task.progress * 100))%")
                         .font(.caption2)
                         .monospacedDigit()
                         .foregroundStyle(.secondary)

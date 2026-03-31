@@ -1,5 +1,4 @@
 import Foundation
-import SwiftData
 
 /// Holds per-task detail data fetched on demand (files, URIs, servers).
 struct TaskDetailData: Sendable {
@@ -12,16 +11,19 @@ struct TaskDetailData: Sendable {
     var pieceLength: Int64 = 0
 }
 
-/// Manages time-series data for the download flow visualization panel.
-/// Ingests poll snapshots from DownloadService and maintains rolling
-/// speed buffers for global and per-task views.
+/// Manages time-series data and detail polling for the flow visualization panel.
+///
+/// After refactoring, this view model:
+/// - Reads selection state from `DownloadRuntimeStore` (no more ModelContext lookups)
+/// - Keeps ownership of time-series buffers and detail polling (its core value)
+/// - No longer coordinates selection debouncing (the AppKit bridge + RuntimeStore
+///   eliminate the root cause of transient empty selections)
 @MainActor
 @Observable
 final class DownloadFlowViewModel {
     // MARK: - Configuration
 
     private let bufferCapacity = 240
-    /// Servers change slowly; poll every 4th detail cycle (~2s at 500ms)
     private let serverPollDivisor = 4
 
     // MARK: - Global Time Series
@@ -42,56 +44,34 @@ final class DownloadFlowViewModel {
 
     // MARK: - Session Statistics
 
-    /// Peak download speed observed during this session.
     private(set) var peakDownloadSpeed: Int64 = 0
-    /// Peak upload speed observed during this session.
     private(set) var peakUploadSpeed: Int64 = 0
-    /// Total bytes downloaded across all tasks during this session.
     private(set) var totalDownloadedSession: Int64 = 0
-    /// Total bytes uploaded across all tasks during this session.
     private(set) var totalUploadedSession: Int64 = 0
-    /// Session start time for calculating uptime.
     private(set) var sessionStartTime = Date()
 
     // MARK: - Selected Task Detail
 
-    /// Panel navigation is driven by the selected item, not by aria2 detail availability.
-    /// This prevents transient RPC failures from kicking the UI back to global mode.
+    /// Panel navigation driven by the selected item, not by aria2 detail availability.
     private(set) var selectedItemID: UUID?
     private(set) var selectedTaskTitle: String?
-    /// Fallback data from DownloadItem for when aria2 reports 0 (e.g. paused tasks).
     private(set) var selectedItemTotalBytes: Int64?
     private(set) var selectedItemDownloadedBytes: Int64 = 0
-    /// Last gid resolved from the selected item.
-    /// Stored separately so repeated snapshot refreshes do not resurrect a stale detail session.
     private var selectedResolvedGID: String?
-    /// Active gid for the current detail polling session only.
     private(set) var selectedGID: String?
     private(set) var taskDetail: TaskDetailData?
     private var detailPollingTask: Task<Void, Never>?
     private var detailPollCount = 0
     private var detailSessionID: UInt64 = 0
 
-    /// Per-task peak download speed tracked across detail sessions.
     private(set) var selectedTaskPeakSpeed: Int64 = 0
 
-    /// Debounce task for selection changes — absorbs transient empty
-    /// states emitted by Table when @Query refreshes its data source.
-    private var selectionTask: Task<Void, Never>?
-
-    /// Per-GID cache of last-known non-empty server lists.
-    /// Survives detail resets so paused tasks retain connection info.
     private var serverCache: [String: [Aria2ServerList]] = [:]
-
-    /// Last observed completed bytes per task, used to compute session totals.
     private var lastKnownCompleted: [String: Int64] = [:]
-    /// Accumulated uploaded bytes per task, used to compute session totals.
     private var lastKnownUploaded: [String: Int64] = [:]
 
     // MARK: - Panel Lifecycle
 
-    /// Set by ContentView when the flow panel is shown/hidden.
-    /// When false, stops detail polling to avoid wasted RPC calls.
     var isPanelVisible: Bool = false {
         didSet {
             if !isPanelVisible {
@@ -102,18 +82,15 @@ final class DownloadFlowViewModel {
         }
     }
 
-    /// The fastest active task, used as "primary task" summary in overview.
     var primaryTask: Aria2TaskStatus? {
         activeTasks.max(by: { $0.speed < $1.speed })
     }
 
-    /// Speed buffer for the currently selected task.
     var selectedTaskSpeedBuffer: TimeSeriesBuffer? {
         guard let gid = selectedGID else { return nil }
         return taskSpeedBuffers[gid]
     }
 
-    /// Upload speed buffer for the currently selected task.
     var selectedTaskUploadSpeedBuffer: TimeSeriesBuffer? {
         guard let gid = selectedGID else { return nil }
         return taskUploadSpeedBuffers[gid]
@@ -123,7 +100,6 @@ final class DownloadFlowViewModel {
         selectedItemID != nil
     }
 
-    /// Formatted session uptime string.
     var sessionUptime: String {
         let elapsed = Int(Date().timeIntervalSince(sessionStartTime))
         if elapsed < 60 { return "\(elapsed)s" }
@@ -132,14 +108,16 @@ final class DownloadFlowViewModel {
     }
 
     private let rpcClient: Aria2RPCClientProtocol
+    private weak var runtimeStore: DownloadRuntimeStore?
 
-    init(rpcClient: Aria2RPCClientProtocol) {
+    init(rpcClient: Aria2RPCClientProtocol, runtimeStore: DownloadRuntimeStore) {
         self.rpcClient = rpcClient
+        self.runtimeStore = runtimeStore
     }
 
     // MARK: - Snapshot Ingestion
 
-    /// Called each time DownloadService receives a new poll snapshot.
+    /// Called each time the coordinator receives a new poll snapshot.
     func ingestSnapshot(_ snapshot: Aria2PollSnapshot) {
         let ts = snapshot.timestamp
 
@@ -149,13 +127,9 @@ final class DownloadFlowViewModel {
         globalDownloadSpeed.append(Double(dlSpeed), at: ts)
         globalUploadSpeed.append(Double(ulSpeed), at: ts)
 
-        // Track peak speeds
         if dlSpeed > peakDownloadSpeed { peakDownloadSpeed = dlSpeed }
         if ulSpeed > peakUploadSpeed { peakUploadSpeed = ulSpeed }
 
-        // Track session transfer totals via per-task delta accumulation.
-        // Use all visible tasks so tasks that move from active -> stopped
-        // still contribute their final chunk during the transition poll.
         for task in snapshot.allTasks {
             let prev = lastKnownCompleted[task.gid] ?? task.completedBytes
             let completedDelta = task.completedBytes - prev
@@ -181,8 +155,6 @@ final class DownloadFlowViewModel {
            let selectedTask = snapshot.allTasks.first(where: { $0.gid == selectedGID }),
            trackedSpeedTasks.contains(where: { $0.gid == selectedGID }) == false
         {
-            // Keep the selected task's chart alive even after pause/queue/complete
-            // by continuing to append its current speed (usually 0) into the buffer.
             trackedSpeedTasks.append(selectedTask)
         }
 
@@ -212,14 +184,11 @@ final class DownloadFlowViewModel {
             lastKnownUploaded.removeValue(forKey: gid)
         }
 
-        // Auto-restart detail polling after reconnect if a task was selected
         if let gid = selectedGID, detailPollingTask == nil, isPanelVisible {
             startDetailPolling(gid: gid, sessionID: detailSessionID)
         }
     }
 
-    /// Called when aria2 disconnects; clears live detail data but preserves
-    /// the user's current task selection.
     func handleDisconnect() {
         activeTasks = []
         waitingTasks = []
@@ -230,42 +199,25 @@ final class DownloadFlowViewModel {
         taskDetail = nil
     }
 
-    // MARK: - Selection (debounced, called by Views)
+    // MARK: - Selection (reads from RuntimeStore, no ModelContext needed)
 
-    /// Called by ContentView when Table selection changes.
-    /// Debounces internally to absorb transient empty states caused by
-    /// @Query refreshing the Table's data source every ~500ms.
-    func handleSelectionChange(_ ids: Set<UUID>, modelContext: ModelContext) {
-        selectionTask?.cancel()
-
+    /// Called when the user selects an item in the table.
+    func handleSelectionChange(_ ids: Set<UUID>) {
         let newID = ids.count == 1 ? ids.first : nil
-        // Promote non-empty selections immediately so real user clicks win over
-        // the transient empty selection events emitted during Table refreshes.
-        if let newID {
-            commitSelection(itemID: newID, modelContext: modelContext)
-            return
-        }
-
-        selectionTask = Task {
-            try? await Task.sleep(for: .milliseconds(150))
-            guard !Task.isCancelled else { return }
-
-            commitSelection(itemID: nil, modelContext: modelContext)
-        }
+        commitSelection(itemID: newID)
     }
 
-    func refreshSelection(modelContext: ModelContext) {
+    /// Refresh the resolved GID for the current selection (e.g. after retry).
+    func refreshSelection() {
         guard let selectedItemID else { return }
-        resolveSelection(for: selectedItemID, modelContext: modelContext, preserveItemSelection: true)
+        resolveSelection(for: selectedItemID, preserveItemSelection: true)
     }
 
     func effectiveSelectedTotalBytes(
         liveTotal: Int64,
         status: DownloadStatus?
     ) -> Int64 {
-        if liveTotal > 0 {
-            return liveTotal
-        }
+        if liveTotal > 0 { return liveTotal }
         if status == .paused, let selectedItemTotalBytes, selectedItemTotalBytes > 0 {
             return selectedItemTotalBytes
         }
@@ -276,9 +228,7 @@ final class DownloadFlowViewModel {
         liveCompleted: Int64,
         status: DownloadStatus?
     ) -> Int64 {
-        if liveCompleted > 0 {
-            return liveCompleted
-        }
+        if liveCompleted > 0 { return liveCompleted }
         if status == .paused, selectedItemDownloadedBytes > 0 {
             return selectedItemDownloadedBytes
         }
@@ -290,9 +240,7 @@ final class DownloadFlowViewModel {
         fileCount: Int,
         status: DownloadStatus?
     ) -> Int64 {
-        if liveTotal > 0 {
-            return liveTotal
-        }
+        if liveTotal > 0 { return liveTotal }
         if fileCount == 1, status == .paused, let selectedItemTotalBytes, selectedItemTotalBytes > 0 {
             return selectedItemTotalBytes
         }
@@ -304,22 +252,18 @@ final class DownloadFlowViewModel {
         fileCount: Int,
         status: DownloadStatus?
     ) -> Int64 {
-        if liveCompleted > 0 {
-            return liveCompleted
-        }
+        if liveCompleted > 0 { return liveCompleted }
         if fileCount == 1, status == .paused, selectedItemDownloadedBytes > 0 {
             return selectedItemDownloadedBytes
         }
         return 0
     }
 
-    func showTask(for itemID: UUID, modelContext: ModelContext) {
-        selectionTask?.cancel()
-        commitSelection(itemID: itemID, modelContext: modelContext)
+    func showTask(for itemID: UUID) {
+        commitSelection(itemID: itemID)
     }
 
     func showGlobal() {
-        selectionTask?.cancel()
         selectedItemID = nil
         selectedTaskTitle = nil
         selectedResolvedGID = nil
@@ -328,10 +272,10 @@ final class DownloadFlowViewModel {
 
     // MARK: - Task Selection / Detail Polling
 
-    private func commitSelection(itemID: UUID?, modelContext: ModelContext) {
+    private func commitSelection(itemID: UUID?) {
         guard itemID != selectedItemID else {
             if let itemID {
-                resolveSelection(for: itemID, modelContext: modelContext, preserveItemSelection: true)
+                resolveSelection(for: itemID, preserveItemSelection: true)
             }
             return
         }
@@ -344,19 +288,15 @@ final class DownloadFlowViewModel {
             return
         }
 
-        resolveSelection(for: itemID, modelContext: modelContext, preserveItemSelection: false)
+        resolveSelection(for: itemID, preserveItemSelection: false)
     }
 
+    /// Resolve task details from the RuntimeStore (no ModelContext needed).
     private func resolveSelection(
         for itemID: UUID,
-        modelContext: ModelContext,
         preserveItemSelection: Bool
     ) {
-        let descriptor = FetchDescriptor<DownloadItem>(
-            predicate: #Predicate { $0.id == itemID }
-        )
-
-        guard let item = (try? modelContext.fetch(descriptor))?.first else {
+        guard let task = runtimeStore?.task(for: itemID) else {
             if !preserveItemSelection {
                 selectedItemID = nil
                 selectedTaskTitle = nil
@@ -366,10 +306,10 @@ final class DownloadFlowViewModel {
             return
         }
 
-        selectedTaskTitle = item.fileName
-        selectedItemTotalBytes = item.totalBytes
-        selectedItemDownloadedBytes = item.downloadedBytes
-        let resolvedGID = item.aria2Gid
+        selectedTaskTitle = task.fileName
+        selectedItemTotalBytes = task.totalBytes
+        selectedItemDownloadedBytes = task.downloadedBytes
+        let resolvedGID = task.aria2Gid
         let didChangeResolvedGID = resolvedGID != selectedResolvedGID
         selectedResolvedGID = resolvedGID
 
@@ -391,7 +331,6 @@ final class DownloadFlowViewModel {
         selectedGID = gid
         detailPollCount = 0
         selectedTaskPeakSpeed = 0
-
         taskDetail = nil
 
         if let gid, isPanelVisible {
@@ -422,8 +361,6 @@ final class DownloadFlowViewModel {
         do {
             fetchedStatus = try await rpcClient.tellStatus(gid: gid)
         } catch let error as Aria2Error where error.isGidNotFound {
-            // Only the live detail session may tear itself down.
-            // Late responses from an old selection must be ignored.
             guard selectedGID == gid, detailSessionID == sessionID else { return }
             stopDetailPolling()
             selectedGID = nil
@@ -433,7 +370,6 @@ final class DownloadFlowViewModel {
             return
         }
 
-        // Track per-task peak speed
         if fetchedStatus.speed > selectedTaskPeakSpeed {
             selectedTaskPeakSpeed = fetchedStatus.speed
         }
@@ -442,7 +378,6 @@ final class DownloadFlowViewModel {
         let fetchedUris = (try? await rpcClient.getUris(gid: gid)) ?? []
 
         let fetchedServers: [Aria2ServerList]
-        // Use only the per-GID cache (not taskDetail which may belong to a different task)
         let cachedServers = serverCache[gid] ?? []
         if fetchedStatus.downloadStatus == .downloading {
             let shouldRefreshServers =
@@ -454,14 +389,11 @@ final class DownloadFlowViewModel {
                 fetchedServers = cachedServers
             }
         } else if cachedServers.isEmpty, detailPollCount == 1 {
-            // First poll for a non-active task with no cache: try once
-            // (aria2 usually returns [] for paused tasks, but worth trying)
             fetchedServers = (try? await rpcClient.getServers(gid: gid)) ?? []
         } else {
             fetchedServers = cachedServers
         }
 
-        // Cache non-empty server data so it survives taskDetail resets
         if !fetchedServers.isEmpty {
             serverCache[gid] = fetchedServers
         }
@@ -482,7 +414,6 @@ final class DownloadFlowViewModel {
     // MARK: - Lifecycle
 
     func tearDown() {
-        selectionTask?.cancel()
         stopDetailPolling()
     }
 }

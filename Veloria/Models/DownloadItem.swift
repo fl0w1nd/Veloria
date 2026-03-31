@@ -59,6 +59,9 @@ final class DownloadItem {
     /// Custom HTTP headers (JSON-encoded)
     var customHeaders: String?
 
+    /// ID of the EngineProfile this task belongs to (for multi-instance support).
+    var engineProfileID: UUID?
+
     var status: DownloadStatus {
         get { DownloadStatus(rawValue: statusRawValue) ?? .pending }
         set { statusRawValue = newValue.rawValue }

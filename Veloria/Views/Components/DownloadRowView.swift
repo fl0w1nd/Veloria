@@ -2,25 +2,22 @@ import SwiftUI
 
 /// A single row in the download table showing file icon, name, and progress.
 struct DownloadRowView: View {
-    let item: DownloadItem
-    
-
+    let task: TaskRuntimeState
 
     var body: some View {
         HStack(spacing: 12) {
-            FileTypeIcon(fileName: item.fileName)
+            FileTypeIcon(fileName: task.fileName)
                 .frame(width: 32, height: 32)
                 .shadow(color: .black.opacity(0.1), radius: 1, y: 1)
 
             VStack(alignment: .leading, spacing: 5) {
-                // 1. Title Row
                 HStack(spacing: 6) {
-                    Text(item.fileName)
+                    Text(task.fileName)
                         .lineLimit(1)
                         .truncationMode(.middle)
                         .font(.headline)
                     
-                    if let domain = item.domain {
+                    if let domain = task.domain {
                         Text(domain)
                             .font(.system(size: 9, weight: .medium))
                             .padding(.horizontal, 4)
@@ -32,38 +29,36 @@ struct DownloadRowView: View {
                     Spacer()
                 }
 
-                // 2. Permanent Progress Bar
-                if item.status == .downloading {
-                    AnimatedProgressView(value: item.progress)
+                if task.status == .downloading {
+                    AnimatedProgressView(value: task.progress)
                 } else {
-                    ProgressView(value: item.progress)
+                    ProgressView(value: task.progress)
                         .progressViewStyle(.linear)
                         .tint(staticProgressColor)
-                        .opacity(item.progress > 0 || item.status == .failed ? 1 : 0.4)
+                        .opacity(task.progress > 0 || task.status == .failed ? 1 : 0.4)
                         .frame(height: 6)
                 }
 
-                // 3. Meta Row
                 HStack(spacing: 4) {
-                    Text("\(ByteCountFormatter.formatted(item.downloadedBytes)) / \(item.totalBytes.map { ByteCountFormatter.formatted($0) } ?? String(localized: "未知"))")
+                    Text("\(ByteCountFormatter.formatted(task.downloadedBytes)) / \(task.totalBytes.map { ByteCountFormatter.formatted($0) } ?? String(localized: "未知"))")
                         .monospacedDigit()
                     
                     Text("·")
                     
-                    if item.status == .downloading, item.speed > 0 {
-                        Text(ByteCountFormatter.formattedSpeed(item.speed))
+                    if task.status == .downloading, task.speed > 0 {
+                        Text(ByteCountFormatter.formattedSpeed(task.speed))
                             .contentTransition(.numericText())
                             .monospacedDigit()
                         Text("·")
                         Text(calculateETA())
                             .monospacedDigit()
                     } else {
-                        Text(item.createdAt, formatter: detailedDateFormatter)
+                        Text(task.createdAt, formatter: detailedDateFormatter)
                     }
                     
                     Spacer()
                     
-                    DownloadStatusBadge(status: item.status)
+                    DownloadStatusBadge(status: task.status)
                         .scaleEffect(0.9, anchor: .trailing)
                 }
                 .font(.system(size: 11))
@@ -75,7 +70,7 @@ struct DownloadRowView: View {
     }
 
     private var staticProgressColor: Color? {
-        switch item.status {
+        switch task.status {
         case .completed: return .green
         case .failed: return .red
         default: return .secondary
@@ -83,17 +78,16 @@ struct DownloadRowView: View {
     }
     
     private func calculateETA() -> String {
-        guard let total = item.totalBytes, total > 0, item.speed > 0 else {
+        guard let total = task.totalBytes, total > 0, task.speed > 0 else {
             return "—"
         }
-        let remainingBytes = total - item.downloadedBytes
-        let seconds = Double(remainingBytes) / Double(item.speed)
+        let remainingBytes = total - task.downloadedBytes
+        let seconds = Double(remainingBytes) / Double(task.speed)
         let s = Int(seconds)
         if s < 60 { return "\(s)s" }
         if s < 3600 { return "\(s / 60)m \(s % 60)s" }
         return "\(s / 3600)h \((s % 3600) / 60)m"
     }
-
 }
 
 private let detailedDateFormatter: DateFormatter = {
@@ -104,8 +98,6 @@ private let detailedDateFormatter: DateFormatter = {
 
 // MARK: - Animated Progress View
 
-/// Gradient progress bar that avoids GeometryReader to prevent layout
-/// instability during high-frequency @Query refreshes in Table rows.
 private struct AnimatedProgressView: View {
     let value: Double
 

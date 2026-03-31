@@ -2,27 +2,32 @@ import SwiftUI
 import SwiftData
 
 /// Sidebar with status filters and file category groups.
+///
+/// Status counts come from `DownloadRuntimeStore` (real-time).
+/// Category list comes from SwiftData `@Query` (low-frequency, structural data).
 struct SidebarView: View {
     @Binding var selection: SidebarFilter
     @Query(sort: \DownloadCategory.sortOrder) private var categories: [DownloadCategory]
-    @Query private var allItems: [DownloadItem]
+    @Environment(DownloadRuntimeStore.self) private var runtimeStore
+
+    private var allCount: Int { runtimeStore.taskCount }
 
     private var activeCount: Int {
-        allItems.filter {
+        runtimeStore.tasks.values.filter {
             $0.status == .downloading || $0.status == .pending || $0.status == .queued
         }.count
     }
 
     private var completedCount: Int {
-        allItems.filter { $0.status == .completed }.count
+        runtimeStore.tasks.values.filter { $0.status == .completed }.count
     }
 
     private var failedCount: Int {
-        allItems.filter { $0.status == .failed }.count
+        runtimeStore.tasks.values.filter { $0.status == .failed }.count
     }
 
     private func itemCount(for categoryId: UUID) -> Int {
-        allItems.filter { $0.category?.id == categoryId }.count
+        runtimeStore.tasks.values.filter { $0.categoryID == categoryId }.count
     }
 
     var body: some View {
@@ -31,7 +36,7 @@ struct SidebarView: View {
                 SidebarRow(
                     title: String(localized: "全部"),
                     icon: "tray.full.fill",
-                    count: allItems.count,
+                    count: allCount,
                     tint: .primary,
                     tag: .all,
                     isSelected: selection == .all

@@ -4,7 +4,12 @@ import SwiftData
 @main
 struct VeloriaApp: App {
     private let modelContainer: ModelContainer
-    @State private var downloadService: DownloadService
+
+    // New layered architecture:
+    // RuntimeStore -> EngineSessionCoordinator -> DownloadCommandService -> UI
+    @State private var runtimeStore: DownloadRuntimeStore
+    @State private var coordinator: EngineSessionCoordinator
+    @State private var commandService: DownloadCommandService
     @State private var flowViewModel: DownloadFlowViewModel
 
     init() {
@@ -13,6 +18,7 @@ struct VeloriaApp: App {
                 DownloadItem.self,
                 DownloadCategory.self,
                 AppSettings.self,
+                EngineProfile.self,
             ])
             let modelConfig = ModelConfiguration(
                 "Veloria",
@@ -43,12 +49,37 @@ struct VeloriaApp: App {
             let rpcURL = URL(string: "http://localhost:\(port)/jsonrpc")!
             let rpcClient = Aria2RPCClient(rpcURL: rpcURL, secret: secret)
 
-            downloadService = DownloadService(
+            let store = DownloadRuntimeStore()
+            let repository = DownloadRepository(modelContext: container.mainContext)
+
+            let coord = EngineSessionCoordinator(
                 rpcClient: rpcClient,
                 processManager: processManager,
-                modelContext: container.mainContext
+                runtimeStore: store,
+                repository: repository
             )
-            flowViewModel = DownloadFlowViewModel(rpcClient: rpcClient)
+
+            let cmdService = DownloadCommandService(
+                rpcClient: rpcClient,
+                runtimeStore: store,
+                repository: repository
+            )
+
+            // Wire auto-retry from coordinator to command service
+            coord.onAutoRetryNeeded = { [weak cmdService] taskID, maxRetries in
+                try? await cmdService?.retryDownload(
+                    id: taskID,
+                    effectiveMaxRetries: maxRetries
+                )
+            }
+
+            runtimeStore = store
+            coordinator = coord
+            commandService = cmdService
+            flowViewModel = DownloadFlowViewModel(
+                rpcClient: rpcClient,
+                runtimeStore: store
+            )
         } catch {
             fatalError("Failed to initialize SwiftData: \(error)")
         }
@@ -57,13 +88,19 @@ struct VeloriaApp: App {
     var body: some Scene {
         WindowGroup {
             ContentView()
-                .environment(downloadService)
+                .environment(runtimeStore)
+                .environment(coordinator)
+                .environment(commandService)
                 .environment(flowViewModel)
                 .task {
                     await bootstrapServices()
                 }
-                .onReceive(NotificationCenter.default.publisher(for: NSApplication.willTerminateNotification)) { _ in
-                    Task { await downloadService.stop() }
+                .onReceive(
+                    NotificationCenter.default.publisher(
+                        for: NSApplication.willTerminateNotification
+                    )
+                ) { _ in
+                    Task { await coordinator.stop() }
                 }
         }
         .modelContainer(modelContainer)
@@ -100,13 +137,12 @@ struct VeloriaApp: App {
         Settings {
             SettingsView()
                 .modelContainer(modelContainer)
-                .environment(downloadService)
+                .environment(coordinator)
         }
 
         MenuBarExtra {
             MenuBarView()
-                .modelContainer(modelContainer)
-                .environment(downloadService)
+                .environment(runtimeStore)
         } label: {
             Label(
                 String(localized: "Veloria"),
@@ -119,11 +155,8 @@ struct VeloriaApp: App {
     @MainActor
     private func bootstrapServices() async {
         NotificationService.requestPermission()
-
-        let context = modelContainer.mainContext
-        try? CategoryManager.seedDefaultCategories(in: context)
-
-        await downloadService.start()
+        try? coordinator.repository.seedDefaultCategories()
+        await coordinator.start()
     }
 
     private static func generateRPCSecret() -> String {
@@ -135,7 +168,9 @@ struct VeloriaApp: App {
         let appSupport = FileManager.default.urls(
             for: .applicationSupportDirectory, in: .userDomainMask
         ).first!.appendingPathComponent("Veloria")
-        try? FileManager.default.createDirectory(at: appSupport, withIntermediateDirectories: true)
+        try? FileManager.default.createDirectory(
+            at: appSupport, withIntermediateDirectories: true
+        )
         return appSupport.appendingPathComponent("aria2.session").path
     }
 }
