@@ -4,11 +4,30 @@ import SwiftUI
 /// with stat cards and session summary on the right.
 struct GlobalFlowView: View {
     @Environment(DownloadFlowViewModel.self) private var viewModel
+    @Environment(DownloadRuntimeStore.self) private var runtimeStore
     @Environment(EngineSessionCoordinator.self) private var coordinator
 
     private var dlSpeed: Int64 { viewModel.globalStat?.currentDownloadSpeed ?? 0 }
     private var ulSpeed: Int64 { viewModel.globalStat?.currentUploadSpeed ?? 0 }
     private var hasUpload: Bool { viewModel.peakUploadSpeed > 0 }
+
+    private var downloadingCount: Int {
+        runtimeStore.tasks.values.filter {
+            $0.status == .downloading || $0.status == .pending || $0.status == .queued
+        }.count
+    }
+
+    private var waitingCount: Int {
+        runtimeStore.tasks.values.filter { $0.status == .paused }.count
+    }
+
+    private var completedCount: Int {
+        runtimeStore.tasks.values.filter { $0.status == .completed }.count
+    }
+
+    private var failedCount: Int {
+        runtimeStore.tasks.values.filter { $0.status == .failed }.count
+    }
 
     var body: some View {
         ScrollView(.vertical, showsIndicators: true) {
@@ -121,41 +140,61 @@ struct GlobalFlowView: View {
     // MARK: - Stats Area
 
     private var statsArea: some View {
-        LazyVGrid(
-            columns: [
-                GridItem(.flexible(), spacing: 8),
-                GridItem(.flexible(), spacing: 8),
-            ],
-            spacing: 8
-        ) {
-            StatCard(
-                icon: "bolt.fill",
+        VStack(alignment: .leading, spacing: 3) {
+            Label(String(localized: "任务概览"), systemImage: "list.bullet")
+                .font(.caption)
+                .foregroundStyle(.secondary)
+                .padding(.bottom, 2)
+
+            statusRow(
                 color: .blue,
-                value: "\(viewModel.globalStat?.activeCount ?? 0)",
-                label: String(localized: "活跃"),
-                isCompact: true
+                icon: "arrow.down.circle.fill",
+                label: String(localized: "下载中"),
+                count: downloadingCount
             )
-            StatCard(
-                icon: "clock.fill",
+            statusRow(
                 color: .orange,
-                value: "\(viewModel.globalStat?.waitingCount ?? 0)",
-                label: String(localized: "等待"),
-                isCompact: true
+                icon: "pause.circle.fill",
+                label: String(localized: "等待中"),
+                count: waitingCount
             )
-            StatCard(
-                icon: "checkmark.circle.fill",
+            statusRow(
                 color: .green,
-                value: "\(viewModel.globalStat?.stoppedCount ?? 0)",
-                label: String(localized: "完成"),
-                isCompact: true
+                icon: "checkmark.circle.fill",
+                label: String(localized: "已完成"),
+                count: completedCount
             )
-            StatCard(
-                icon: "arrow.trianglehead.2.counterclockwise",
-                color: .purple,
-                value: "\(viewModel.globalStat?.totalStoppedCount ?? 0)",
-                label: String(localized: "历史"),
-                isCompact: true
+            statusRow(
+                color: .red,
+                icon: "exclamationmark.triangle.fill",
+                label: String(localized: "失败"),
+                count: failedCount
             )
+        }
+    }
+
+    private func statusRow(
+        color: Color,
+        icon: String,
+        label: String,
+        count: Int
+    ) -> some View {
+        HStack(spacing: 4) {
+            Image(systemName: icon)
+                .font(.system(size: 9))
+                .foregroundStyle(color)
+                .symbolRenderingMode(.hierarchical)
+                .frame(width: 12)
+            Text(label)
+                .font(.caption2)
+                .foregroundStyle(.secondary)
+            Spacer(minLength: 4)
+            Text("\(count)")
+                .font(.caption2)
+                .fontWeight(.medium)
+                .monospacedDigit()
+                .foregroundStyle(count > 0 ? .primary : .tertiary)
+                .contentTransition(.numericText())
         }
     }
 
