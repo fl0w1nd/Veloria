@@ -89,7 +89,7 @@ final class AppLifecycleController: NSObject, NSApplicationDelegate, NSWindowDel
         guard !isHandlingTermination else { return .terminateLater }
 
         let alert = NSAlert()
-        alert.alertStyle = .warning
+        alert.alertStyle = .critical
         alert.messageText = String(localized: "仍有任务正在下载")
         alert.informativeText = String(localized: "退出前会暂停所有下载任务，以避免文件损坏。")
         alert.addButton(withTitle: String(localized: "退出并暂停"))
