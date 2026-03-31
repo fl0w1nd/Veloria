@@ -27,6 +27,10 @@ final class EngineSessionCoordinator {
     /// Fires when a download completes (for notifications).
     var onDownloadCompleted: ((_ fileName: String, _ filePath: String) -> Void)?
 
+    /// Called by the persistence timer to drain session download/upload deltas
+    /// from the FlowViewModel. Returns (downloadedDelta, uploadedDelta).
+    var onDrainSessionStats: (() -> (downloaded: Int64, uploaded: Int64))?
+
     init(
         rpcClient: Aria2RPCClientProtocol,
         processManager: Aria2ProcessManager,
@@ -207,12 +211,28 @@ final class EngineSessionCoordinator {
         let urgentIDs = runtimeStore.drainUrgentTaskIDs()
         let dirtyIDs = runtimeStore.drainDirtyTaskIDs()
         let allIDs = urgentIDs.union(dirtyIDs)
-        guard !allIDs.isEmpty else { return }
+        if !allIDs.isEmpty {
+            do {
+                try repository.projectBatch(from: runtimeStore, ids: allIDs)
+                debugLog("Projected \(allIDs.count) task(s) to SwiftData")
+            } catch {
+                debugLog("Persistence projection failed: \(error)")
+            }
+        }
+        flushCumulativeStats()
+    }
+
+    /// Persist cumulative download/upload stats to AppSettings.
+    private func flushCumulativeStats() {
+        guard let delta = onDrainSessionStats?(),
+              delta.downloaded > 0 || delta.uploaded > 0 else { return }
         do {
-            try repository.projectBatch(from: runtimeStore, ids: allIDs)
-            debugLog("Projected \(allIDs.count) task(s) to SwiftData")
+            guard let settings = try repository.currentSettings() else { return }
+            settings.cumulativeDownloadedBytes += delta.downloaded
+            settings.cumulativeUploadedBytes += delta.uploaded
+            try repository.save()
         } catch {
-            debugLog("Persistence projection failed: \(error)")
+            debugLog("Cumulative stats flush failed: \(error)")
         }
     }
 

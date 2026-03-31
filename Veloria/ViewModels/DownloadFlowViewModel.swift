@@ -50,6 +50,45 @@ final class DownloadFlowViewModel {
     private(set) var totalUploadedSession: Int64 = 0
     private(set) var sessionStartTime = Date()
 
+    /// Accumulated seconds where download speed was > 0.
+    private var activeDownloadSeconds: TimeInterval = 0
+    private var lastSnapshotTime: Date?
+
+    // MARK: - Cumulative Statistics
+
+    /// Baseline cumulative bytes loaded from AppSettings at startup.
+    private var cumulativeDownloadedBase: Int64 = 0
+    private var cumulativeUploadedBase: Int64 = 0
+
+    /// How much of the session total has already been flushed to persistence.
+    private var lastFlushedDownloaded: Int64 = 0
+    private var lastFlushedUploaded: Int64 = 0
+
+    /// All-time cumulative downloaded bytes (persisted base + current session).
+    var cumulativeDownloadedTotal: Int64 {
+        cumulativeDownloadedBase + totalDownloadedSession
+    }
+
+    /// All-time cumulative uploaded bytes (persisted base + current session).
+    var cumulativeUploadedTotal: Int64 {
+        cumulativeUploadedBase + totalUploadedSession
+    }
+
+    /// Load cumulative baseline from persisted settings.
+    func loadCumulativeBaseline(downloaded: Int64, uploaded: Int64) {
+        cumulativeDownloadedBase = downloaded
+        cumulativeUploadedBase = uploaded
+    }
+
+    /// Returns the unflushed session delta and advances the flush watermark.
+    func drainSessionDelta() -> (downloaded: Int64, uploaded: Int64) {
+        let dlDelta = totalDownloadedSession - lastFlushedDownloaded
+        let ulDelta = totalUploadedSession - lastFlushedUploaded
+        lastFlushedDownloaded = totalDownloadedSession
+        lastFlushedUploaded = totalUploadedSession
+        return (dlDelta, ulDelta)
+    }
+
     // MARK: - Selected Task Detail
 
     /// Panel navigation driven by the selected item, not by aria2 detail availability.
@@ -131,11 +170,10 @@ final class DownloadFlowViewModel {
         return Double(globalCompletedBytes) / Double(globalTotalBytes)
     }
 
-    /// Average download speed across the entire session.
+    /// Average download speed — only counts time where downloads were active.
     var averageDownloadSpeed: Int64 {
-        let elapsed = Int64(Date().timeIntervalSince(sessionStartTime))
-        guard elapsed > 0, totalDownloadedSession > 0 else { return 0 }
-        return totalDownloadedSession / elapsed
+        guard activeDownloadSeconds > 0, totalDownloadedSession > 0 else { return 0 }
+        return Int64(Double(totalDownloadedSession) / activeDownloadSeconds)
     }
 
     private let rpcClient: Aria2RPCClientProtocol
@@ -160,6 +198,12 @@ final class DownloadFlowViewModel {
 
         if dlSpeed > peakDownloadSpeed { peakDownloadSpeed = dlSpeed }
         if ulSpeed > peakUploadSpeed { peakUploadSpeed = ulSpeed }
+
+        // Track actual active download time
+        if let lastTime = lastSnapshotTime, dlSpeed > 0 {
+            activeDownloadSeconds += ts.timeIntervalSince(lastTime)
+        }
+        lastSnapshotTime = ts
 
         for task in snapshot.allTasks {
             let prev = lastKnownCompleted[task.gid] ?? task.completedBytes

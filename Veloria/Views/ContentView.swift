@@ -68,6 +68,17 @@ struct ContentView: View {
                 flowViewModel.isPanelVisible = showFlowPanel
                 flowViewModel.refreshSelection()
                 flowViewModel.handleSelectionChange(selectedItems)
+
+                // Load cumulative stats baseline and wire drain callback
+                if let settings = try? coordinator.repository.currentSettings() {
+                    flowViewModel.loadCumulativeBaseline(
+                        downloaded: settings.cumulativeDownloadedBytes,
+                        uploaded: settings.cumulativeUploadedBytes
+                    )
+                }
+                coordinator.onDrainSessionStats = { [weak flowViewModel] in
+                    flowViewModel?.drainSessionDelta() ?? (0, 0)
+                }
             }
             .onChange(of: selectedItems) { _, newSelection in
                 guard showFlowPanel else { return }

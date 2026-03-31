@@ -247,6 +247,11 @@ struct GlobalFlowView: View {
 
     private var sessionArea: some View {
         VStack(alignment: .leading, spacing: 3) {
+            Label(String(localized: "会话统计"), systemImage: "deskclock.fill")
+                .font(.caption)
+                .foregroundStyle(.secondary)
+                .padding(.bottom, 2)
+
             sessionRow(
                 icon: "clock.arrow.circlepath",
                 label: String(localized: "运行时长"),
@@ -254,13 +259,13 @@ struct GlobalFlowView: View {
             )
             sessionRow(
                 icon: "arrow.down.to.line",
-                label: String(localized: "总下载"),
+                label: String(localized: "本次下载"),
                 value: ByteCountFormatter.formatted(viewModel.totalDownloadedSession)
             )
             if viewModel.totalUploadedSession > 0 {
                 sessionRow(
                     icon: "arrow.up.to.line",
-                    label: String(localized: "总上传"),
+                    label: String(localized: "本次上传"),
                     value: ByteCountFormatter.formatted(viewModel.totalUploadedSession)
                 )
             }
@@ -277,6 +282,29 @@ struct GlobalFlowView: View {
                     label: String(localized: "平均速度"),
                     value: ByteCountFormatter.formattedSpeed(viewModel.averageDownloadSpeed)
                 )
+            }
+
+            if viewModel.cumulativeDownloadedTotal > 0 {
+                Divider()
+                    .padding(.vertical, 2)
+
+                Label(String(localized: "累计统计"), systemImage: "chart.line.uptrend.xyaxis")
+                    .font(.caption)
+                    .foregroundStyle(.secondary)
+                    .padding(.bottom, 2)
+
+                sessionRow(
+                    icon: "arrow.down.to.line",
+                    label: String(localized: "累计下载"),
+                    value: ByteCountFormatter.formatted(viewModel.cumulativeDownloadedTotal)
+                )
+                if viewModel.cumulativeUploadedTotal > 0 {
+                    sessionRow(
+                        icon: "arrow.up.to.line",
+                        label: String(localized: "累计上传"),
+                        value: ByteCountFormatter.formatted(viewModel.cumulativeUploadedTotal)
+                    )
+                }
             }
         }
     }

@@ -40,6 +40,14 @@ final class AppSettings {
     /// Global max upload speed in bytes/sec. 0 = unlimited.
     var maxUploadSpeed: Int64 = 0
 
+    // MARK: - Cumulative Statistics
+
+    /// Total bytes downloaded across all app sessions.
+    var cumulativeDownloadedBytes: Int64 = 0
+
+    /// Total bytes uploaded across all app sessions.
+    var cumulativeUploadedBytes: Int64 = 0
+
     // MARK: - Advanced / aria2
 
     /// aria2 RPC port.
