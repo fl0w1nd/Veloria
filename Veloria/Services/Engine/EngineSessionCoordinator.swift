@@ -124,6 +124,7 @@ final class EngineSessionCoordinator {
     }
 
     private func handlePollUpdate(_ snapshot: Aria2PollSnapshot) {
+        recoverOrphanedTasks(from: snapshot)
         latestSnapshot = snapshot
         let previousStates = captureAutoRetryStates()
         runtimeStore.ingestSnapshot(snapshot)
@@ -230,6 +231,34 @@ final class EngineSessionCoordinator {
     }
 
     // MARK: - Reconciliation
+
+    /// Recover active or waiting aria2 tasks that survived outside SwiftData
+    /// so the main list and live flow panel stay consistent after local DB loss.
+    func recoverOrphanedTasks(from snapshot: Aria2PollSnapshot) {
+        for status in snapshot.activeTasks + snapshot.waitingTasks {
+            if runtimeStore.task(forGID: status.gid) != nil {
+                continue
+            }
+
+            if let existing = try? repository.fetchItem(gid: status.gid) {
+                runtimeStore.register(TaskRuntimeState(from: existing))
+                continue
+            }
+
+            let item = recoveredItem(from: status)
+            if let category = try? repository.matchCategory(for: item.fileName) {
+                item.category = category
+            }
+
+            do {
+                try repository.insert(item)
+                runtimeStore.register(TaskRuntimeState(from: item))
+                debugLog("Recovered aria2 orphan task \(item.fileName) [\(status.gid)]")
+            } catch {
+                debugLog("Failed to recover orphan task [\(status.gid)]: \(error)")
+            }
+        }
+    }
 
     /// Resubmit orphaned pending items that have no aria2 GID.
     private func reconcilePendingTasks() async {
@@ -371,6 +400,40 @@ final class EngineSessionCoordinator {
             return current
         }
         return remote
+    }
+
+    private func recoveredItem(from status: Aria2TaskStatus) -> DownloadItem {
+        let firstFile = status.files?.first
+        let firstURI = firstFile?.uris?.first(where: { !$0.uri.isEmpty })
+            ?? status.files?.lazy.compactMap(\.uris).flatMap { $0 }.first(where: { !$0.uri.isEmpty })
+
+        let filePath = firstFile?.path
+        let saveDirectory = status.dir
+            ?? filePath.map { ($0 as NSString).deletingLastPathComponent }
+            ?? FileManager.default.urls(for: .downloadsDirectory, in: .userDomainMask).first?.path()
+            ?? NSHomeDirectory()
+
+        let fileName = filePath
+            .map { ($0 as NSString).lastPathComponent }
+            .flatMap { $0.isEmpty ? nil : $0 }
+            ?? status.bittorrent?.info?.name
+            ?? firstURI.map { URLMetadataService.extractFileName(from: $0.uri) }
+            ?? status.gid
+
+        let item = DownloadItem(
+            url: firstURI?.uri ?? "aria2://\(status.gid)",
+            fileName: fileName,
+            saveDirectory: saveDirectory,
+            totalBytes: status.totalBytes > 0 ? status.totalBytes : nil,
+            connectionCount: status.connectionCount > 0 ? status.connectionCount : 8
+        )
+        item.aria2Gid = status.gid
+        item.status = status.downloadStatus
+        item.downloadedBytes = status.completedBytes
+        if status.downloadStatus == .completed {
+            item.completedAt = Date()
+        }
+        return item
     }
 
     private func debugLog(_ message: String) {

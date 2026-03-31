@@ -53,6 +53,7 @@
 		941F719A44FE5DBF1CF3E51C /* URLMetadataService.swift in Sources */ = {isa = PBXBuildFile; fileRef = 8F46B67CC6616DAE5571C035 /* URLMetadataService.swift */; };
 		996DE5FA70B881AED0EB7C30 /* libsqlite3.dylib in Resources */ = {isa = PBXBuildFile; fileRef = 8721CBBB0DEE67A4DB13F415 /* libsqlite3.dylib */; };
 		9C683412E595ECDF723259E5 /* libssh2.1.dylib in Resources */ = {isa = PBXBuildFile; fileRef = F201CE9601392C46067ED0EB /* libssh2.1.dylib */; };
+		A100D732B9EB8D830BC44F44 /* EngineSessionCoordinatorTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = AC16101854B9B62A31112972 /* EngineSessionCoordinatorTests.swift */; };
 		A1847691929EC8497E1AD700 /* BitfieldParser.swift in Sources */ = {isa = PBXBuildFile; fileRef = C2FFE0CFE54BEC74F59CFBB7 /* BitfieldParser.swift */; };
 		A26507F8F66242D6FAA3E139 /* TaskDetailFlowView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 820F9BB2842D7133A7D9ACE2 /* TaskDetailFlowView.swift */; };
 		A38296A63AECE1E368376A9B /* Aria2RPCTransportProtocol.swift in Sources */ = {isa = PBXBuildFile; fileRef = 74CC46F6E6B7F10C25344419 /* Aria2RPCTransportProtocol.swift */; };
@@ -143,6 +144,7 @@
 		A3DAAA7AF0FEA346131D63F9 /* FileTypeIcon.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = FileTypeIcon.swift; sourceTree = "<group>"; };
 		A55BA8848F3A203F979A274F /* BatchAddSheet.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = BatchAddSheet.swift; sourceTree = "<group>"; };
 		AA9F4E9BB4AB64AF0AEE2328 /* MockAria2RPCClient.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MockAria2RPCClient.swift; sourceTree = "<group>"; };
+		AC16101854B9B62A31112972 /* EngineSessionCoordinatorTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = EngineSessionCoordinatorTests.swift; sourceTree = "<group>"; };
 		B6225D7F029202DE562937B8 /* DownloadFlowViewModelTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DownloadFlowViewModelTests.swift; sourceTree = "<group>"; };
 		C2FFE0CFE54BEC74F59CFBB7 /* BitfieldParser.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = BitfieldParser.swift; sourceTree = "<group>"; };
 		C4E20E816834CB5E9C852DC5 /* BitfieldParserTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = BitfieldParserTests.swift; sourceTree = "<group>"; };
@@ -175,16 +177,10 @@
 			children = (
 				4710521A4674FBE7EF9DAB98 /* Aria2 */,
 				1AA6388B609BD7E37D9E66AD /* Download */,
+				A0FA101883EF3CE685D521EF /* Engine */,
 				C4E20E816834CB5E9C852DC5 /* BitfieldParserTests.swift */,
 			);
 			path = Services;
-			sourceTree = "<group>";
-		};
-		13EDF23004C143472994F8DD /* State */ = {
-			isa = PBXGroup;
-			children = (
-			);
-			path = State;
 			sourceTree = "<group>";
 		};
 		148FC1719A5BEDDE3667AEB8 /* VeloriaTests */ = {
@@ -192,7 +188,6 @@
 			children = (
 				6DC61CF9DBB74C52BBB54449 /* Models */,
 				098433FE95CB35EBF9244E90 /* Services */,
-				13EDF23004C143472994F8DD /* State */,
 				4D7A784E777F792373ACB37F /* ViewModels */,
 			);
 			path = VeloriaTests;
@@ -226,13 +221,6 @@
 				45B6C7890332DCE346F74B6B /* URLMetadataServiceTests.swift */,
 			);
 			path = Download;
-			sourceTree = "<group>";
-		};
-		2D4A76274257982A7A5E9C74 /* CaptureSheet */ = {
-			isa = PBXGroup;
-			children = (
-			);
-			path = CaptureSheet;
 			sourceTree = "<group>";
 		};
 		322554D98B7812BB4D027558 /* App */ = {
@@ -290,7 +278,6 @@
 		4E085EBBB38312EEFC6D0D39 /* Views */ = {
 			isa = PBXGroup;
 			children = (
-				2D4A76274257982A7A5E9C74 /* CaptureSheet */,
 				B1E66DBA6A6F73EF77FF1407 /* Components */,
 				D0D1A4DACA93245A8ECDB658 /* FlowPanel */,
 				17665C4BAE6D6501D7D68925 /* MainWindow */,
@@ -357,13 +344,6 @@
 			);
 			sourceTree = "<group>";
 		};
-		8BBA2F53F2563EA66856D8FC /* Communication */ = {
-			isa = PBXGroup;
-			children = (
-			);
-			path = Communication;
-			sourceTree = "<group>";
-		};
 		8E1EC770EF5C58E2B1492F8F /* Runtime */ = {
 			isa = PBXGroup;
 			children = (
@@ -376,7 +356,6 @@
 			isa = PBXGroup;
 			children = (
 				AF99B6FAEDA665E6D5D45D57 /* Aria2 */,
-				8BBA2F53F2563EA66856D8FC /* Communication */,
 				E2603DFD682D8C6A6CC1D533 /* Download */,
 				1865EBA63C1E809B09C3D05D /* Engine */,
 				253337542E7075C68FAB9D8D /* NotificationService.swift */,
@@ -394,6 +373,14 @@
 				DA331B3AD5FB0C1B7E1FD903 /* Veloria.entitlements */,
 			);
 			path = Resources;
+			sourceTree = "<group>";
+		};
+		A0FA101883EF3CE685D521EF /* Engine */ = {
+			isa = PBXGroup;
+			children = (
+				AC16101854B9B62A31112972 /* EngineSessionCoordinatorTests.swift */,
+			);
+			path = Engine;
 			sourceTree = "<group>";
 		};
 		AF99B6FAEDA665E6D5D45D57 /* Aria2 */ = {
@@ -680,6 +667,7 @@
 				28D78AAA4B1649CF2EC86C22 /* DownloadFlowViewModelTests.swift in Sources */,
 				A747B5711C38088F3027505C /* DownloadItemTests.swift in Sources */,
 				53760B702C6AD4B23D8C4721 /* DownloadServiceTests.swift in Sources */,
+				A100D732B9EB8D830BC44F44 /* EngineSessionCoordinatorTests.swift in Sources */,
 				BF94EC1A4FDE5F6B880830BC /* FileTypeIconMapTests.swift in Sources */,
 				ACE119EBE4E1AB87ED83FE66 /* MockAria2RPCClient.swift in Sources */,
 				001217B03E6E41D29BD7EFD2 /* MockAria2RPCTransport.swift in Sources */,
