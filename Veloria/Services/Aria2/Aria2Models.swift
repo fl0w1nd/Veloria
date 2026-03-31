@@ -57,18 +57,40 @@ struct Aria2TaskStatus: Decodable, Sendable {
     let completedLength: String?
     let downloadSpeed: String?
     let uploadSpeed: String?
+    let uploadLength: String?
     let connections: String?
     let numPieces: String?
+    let pieceLength: String?
+    let bitfield: String?
     let dir: String?
     let files: [Aria2File]?
     let errorCode: String?
     let errorMessage: String?
     let bittorrent: Aria2BittorrentInfo?
 
+    // BT-specific fields
+    let infoHash: String?
+    let numSeeders: String?
+    let seeder: String?
+    let verifiedLength: String?
+
+    // Task relationship fields
+    let followedBy: [String]?
+    let following: String?
+    let belongsTo: String?
+
+    // MARK: - Convenience accessors
+
     var totalBytes: Int64 { Int64(totalLength ?? "0") ?? 0 }
     var completedBytes: Int64 { Int64(completedLength ?? "0") ?? 0 }
     var speed: Int64 { Int64(downloadSpeed ?? "0") ?? 0 }
+    var uploadSpeedValue: Int64 { Int64(uploadSpeed ?? "0") ?? 0 }
+    var uploadedBytes: Int64 { Int64(uploadLength ?? "0") ?? 0 }
     var connectionCount: Int { Int(connections ?? "0") ?? 0 }
+    var pieceLengthValue: Int64 { Int64(pieceLength ?? "0") ?? 0 }
+    var numPiecesValue: Int { Int(numPieces ?? "0") ?? 0 }
+    var seedersCount: Int { Int(numSeeders ?? "0") ?? 0 }
+    var isSeeder: Bool { seeder == "true" }
 
     var progress: Double {
         guard totalBytes > 0 else { return 0 }
@@ -147,6 +169,7 @@ struct Aria2GlobalStat: Decodable, Sendable {
     var activeCount: Int { Int(numActive) ?? 0 }
     var waitingCount: Int { Int(numWaiting) ?? 0 }
     var stoppedCount: Int { Int(numStopped) ?? 0 }
+    var totalStoppedCount: Int { Int(numStoppedTotal) ?? 0 }
     var currentDownloadSpeed: Int64 { Int64(downloadSpeed) ?? 0 }
     var currentUploadSpeed: Int64 { Int64(uploadSpeed) ?? 0 }
 }

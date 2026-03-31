@@ -20,7 +20,7 @@ struct DownloadFlowPanel: View {
                 .opacity(showDetail ? 1 : 0)
                 .allowsHitTesting(showDetail)
         }
-        .frame(minHeight: 140, idealHeight: 180, maxHeight: 260)
+        .frame(minHeight: 160, idealHeight: 220, maxHeight: 320)
         .background(.ultraThinMaterial)
     }
 }

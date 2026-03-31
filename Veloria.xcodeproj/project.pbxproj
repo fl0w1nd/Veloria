@@ -29,6 +29,7 @@
 		57C97762FEB9EEB53A531A0C /* SparklineChart.swift in Sources */ = {isa = PBXBuildFile; fileRef = FDD2453B9665155DAAF64324 /* SparklineChart.swift */; };
 		59C38819102636CB5BEABA7E /* NotificationService.swift in Sources */ = {isa = PBXBuildFile; fileRef = 253337542E7075C68FAB9D8D /* NotificationService.swift */; };
 		5A0A22B31303BBBAF8D43856 /* VeloriaApp.swift in Sources */ = {isa = PBXBuildFile; fileRef = 438B89F7BA1453532AF16B70 /* VeloriaApp.swift */; };
+		5C3BCAEEF00FCC21F40816DB /* PieceMapView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 34B973914DF646633E516369 /* PieceMapView.swift */; };
 		5FCAFB6551C50B6DF2DA1465 /* Aria2Models.swift in Sources */ = {isa = PBXBuildFile; fileRef = FDE59FC553A7212496A42A29 /* Aria2Models.swift */; };
 		60DA74381F59691A4B8829CF /* AppSettingsTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 408CE0272182E3226B8FBF58 /* AppSettingsTests.swift */; };
 		6257A7C62A90DEF8691AE880 /* DownloadRowView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 5DFF0CDD2A223CAD73F29583 /* DownloadRowView.swift */; };
@@ -47,14 +48,17 @@
 		941F719A44FE5DBF1CF3E51C /* URLMetadataService.swift in Sources */ = {isa = PBXBuildFile; fileRef = 8F46B67CC6616DAE5571C035 /* URLMetadataService.swift */; };
 		996DE5FA70B881AED0EB7C30 /* libsqlite3.dylib in Resources */ = {isa = PBXBuildFile; fileRef = 8721CBBB0DEE67A4DB13F415 /* libsqlite3.dylib */; };
 		9C683412E595ECDF723259E5 /* libssh2.1.dylib in Resources */ = {isa = PBXBuildFile; fileRef = F201CE9601392C46067ED0EB /* libssh2.1.dylib */; };
+		A1847691929EC8497E1AD700 /* BitfieldParser.swift in Sources */ = {isa = PBXBuildFile; fileRef = C2FFE0CFE54BEC74F59CFBB7 /* BitfieldParser.swift */; };
 		A26507F8F66242D6FAA3E139 /* TaskDetailFlowView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 820F9BB2842D7133A7D9ACE2 /* TaskDetailFlowView.swift */; };
 		A38296A63AECE1E368376A9B /* Aria2RPCTransportProtocol.swift in Sources */ = {isa = PBXBuildFile; fileRef = 74CC46F6E6B7F10C25344419 /* Aria2RPCTransportProtocol.swift */; };
+		A5741D2CDE7197C309B5765A /* StatCard.swift in Sources */ = {isa = PBXBuildFile; fileRef = 6DFD2A02977C82FAEF7593A6 /* StatCard.swift */; };
 		A747B5711C38088F3027505C /* DownloadItemTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 78C825A527828EA4D057E381 /* DownloadItemTests.swift */; };
 		A7556021222987A9F827D36F /* Assets.xcassets in Resources */ = {isa = PBXBuildFile; fileRef = 8AAAB048778BC9AC87D1A5D6 /* Assets.xcassets */; };
 		ACE119EBE4E1AB87ED83FE66 /* MockAria2RPCClient.swift in Sources */ = {isa = PBXBuildFile; fileRef = AA9F4E9BB4AB64AF0AEE2328 /* MockAria2RPCClient.swift */; };
 		BF94EC1A4FDE5F6B880830BC /* FileTypeIconMapTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = EF627CE04BC3F80C1AC53EFE /* FileTypeIconMapTests.swift */; };
 		CF4B5A397EFABED8B59C8E37 /* GeneralSettingsTab.swift in Sources */ = {isa = PBXBuildFile; fileRef = 0B9208C113FC3214B4D5A6EF /* GeneralSettingsTab.swift */; };
 		D25313D03D9A68F54CEAF41A /* DownloadsSettingsTab.swift in Sources */ = {isa = PBXBuildFile; fileRef = FAB192FE15884273A56AD134 /* DownloadsSettingsTab.swift */; };
+		DCD62CE664F13B418ED06A34 /* BitfieldParserTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = C4E20E816834CB5E9C852DC5 /* BitfieldParserTests.swift */; };
 		DCE8E83664F9F659600A7597 /* StatusBarView.swift in Sources */ = {isa = PBXBuildFile; fileRef = A0E05A54E9D8680BD9721289 /* StatusBarView.swift */; };
 		E305D7A98E12F8E05139820F /* AboutSettingsTab.swift in Sources */ = {isa = PBXBuildFile; fileRef = 85A2628CB611D413B8EE4F11 /* AboutSettingsTab.swift */; };
 		E3FC9D28B3EB2FC2963097B6 /* Aria2ProcessManagerTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 9F9481A06967BCF1F1424801 /* Aria2ProcessManagerTests.swift */; };
@@ -86,6 +90,7 @@
 		2A0A3268A0582E3CC0D7BD36 /* ContentView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ContentView.swift; sourceTree = "<group>"; };
 		2A5DA871DCD8E7CA6F3BA419 /* AddDownloadSheet.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AddDownloadSheet.swift; sourceTree = "<group>"; };
 		3065D1D749B0C10C990D2140 /* DownloadService.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DownloadService.swift; sourceTree = "<group>"; };
+		34B973914DF646633E516369 /* PieceMapView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PieceMapView.swift; sourceTree = "<group>"; };
 		38F387A5AD4DF40BE7E6454F /* Aria2RPCClientProtocol.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Aria2RPCClientProtocol.swift; sourceTree = "<group>"; };
 		3DB32B69196429BC65E07FC2 /* SpeedSettingsTab.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SpeedSettingsTab.swift; sourceTree = "<group>"; };
 		408CE0272182E3226B8FBF58 /* AppSettingsTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AppSettingsTests.swift; sourceTree = "<group>"; };
@@ -99,6 +104,7 @@
 		5DFF0CDD2A223CAD73F29583 /* DownloadRowView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DownloadRowView.swift; sourceTree = "<group>"; };
 		63BA84E5DED839CEB4276CC6 /* Info.plist */ = {isa = PBXFileReference; lastKnownFileType = text.plist; path = Info.plist; sourceTree = "<group>"; };
 		6829ABA89A2DC1CF901E7C06 /* MenuBarView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MenuBarView.swift; sourceTree = "<group>"; };
+		6DFD2A02977C82FAEF7593A6 /* StatCard.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = StatCard.swift; sourceTree = "<group>"; };
 		73ED289FF51DF73FAA8D08E3 /* DownloadFlowPanel.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DownloadFlowPanel.swift; sourceTree = "<group>"; };
 		74CC46F6E6B7F10C25344419 /* Aria2RPCTransportProtocol.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Aria2RPCTransportProtocol.swift; sourceTree = "<group>"; };
 		78C825A527828EA4D057E381 /* DownloadItemTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DownloadItemTests.swift; sourceTree = "<group>"; };
@@ -123,6 +129,8 @@
 		A55BA8848F3A203F979A274F /* BatchAddSheet.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = BatchAddSheet.swift; sourceTree = "<group>"; };
 		AA9F4E9BB4AB64AF0AEE2328 /* MockAria2RPCClient.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MockAria2RPCClient.swift; sourceTree = "<group>"; };
 		B6225D7F029202DE562937B8 /* DownloadFlowViewModelTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DownloadFlowViewModelTests.swift; sourceTree = "<group>"; };
+		C2FFE0CFE54BEC74F59CFBB7 /* BitfieldParser.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = BitfieldParser.swift; sourceTree = "<group>"; };
+		C4E20E816834CB5E9C852DC5 /* BitfieldParserTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = BitfieldParserTests.swift; sourceTree = "<group>"; };
 		CBC33F6C3A8A4C2C933D5A28 /* CategoryManager.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CategoryManager.swift; sourceTree = "<group>"; };
 		D2CDB606ADEB4D0C2E95A341 /* DownloadStatusBadge.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DownloadStatusBadge.swift; sourceTree = "<group>"; };
 		D40985AAFC82D2160720C9F4 /* DownloadFlowViewModel.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DownloadFlowViewModel.swift; sourceTree = "<group>"; };
@@ -151,6 +159,7 @@
 			children = (
 				4710521A4674FBE7EF9DAB98 /* Aria2 */,
 				1AA6388B609BD7E37D9E66AD /* Download */,
+				C4E20E816834CB5E9C852DC5 /* BitfieldParserTests.swift */,
 			);
 			path = Services;
 			sourceTree = "<group>";
@@ -352,7 +361,9 @@
 				5DFF0CDD2A223CAD73F29583 /* DownloadRowView.swift */,
 				D2CDB606ADEB4D0C2E95A341 /* DownloadStatusBadge.swift */,
 				A3DAAA7AF0FEA346131D63F9 /* FileTypeIcon.swift */,
+				34B973914DF646633E516369 /* PieceMapView.swift */,
 				FDD2453B9665155DAAF64324 /* SparklineChart.swift */,
+				6DFD2A02977C82FAEF7593A6 /* StatCard.swift */,
 				A0E05A54E9D8680BD9721289 /* StatusBarView.swift */,
 			);
 			path = Components;
@@ -402,6 +413,7 @@
 		EBBC68FE60D96B68E6FB05BC /* Extensions */ = {
 			isa = PBXGroup;
 			children = (
+				C2FFE0CFE54BEC74F59CFBB7 /* BitfieldParser.swift */,
 				FD52AAA748D9EFBFE084F73B /* ByteCountFormatter+Extensions.swift */,
 			);
 			path = Extensions;
@@ -549,6 +561,7 @@
 				A38296A63AECE1E368376A9B /* Aria2RPCTransportProtocol.swift in Sources */,
 				F214513F98C244BCFB6CC446 /* Aria2StatusPoller.swift in Sources */,
 				E598281E7276B5C9FE7818D9 /* BatchAddSheet.swift in Sources */,
+				A1847691929EC8497E1AD700 /* BitfieldParser.swift in Sources */,
 				81BA38A86D91C061252A742B /* ByteCountFormatter+Extensions.swift in Sources */,
 				1141A6B08FA5A3D81BD76019 /* CategoryManager.swift in Sources */,
 				0BD0DEB52B52589D21A313D8 /* ContentView.swift in Sources */,
@@ -566,11 +579,13 @@
 				89982413FBEA9CF06D803D8A /* GlobalFlowView.swift in Sources */,
 				481A4F14AE9A702E1D3E11A0 /* MenuBarView.swift in Sources */,
 				59C38819102636CB5BEABA7E /* NotificationService.swift in Sources */,
+				5C3BCAEEF00FCC21F40816DB /* PieceMapView.swift in Sources */,
 				20332A0EBD8E00A2DAAE9B13 /* SettingsView.swift in Sources */,
 				85B34308C0A184B0B93003D4 /* SidebarFilter.swift in Sources */,
 				56F2767E1E4116B9EAAF9BE9 /* SidebarView.swift in Sources */,
 				57C97762FEB9EEB53A531A0C /* SparklineChart.swift in Sources */,
 				1EF07129C4B6283EAEBC6A4F /* SpeedSettingsTab.swift in Sources */,
+				A5741D2CDE7197C309B5765A /* StatCard.swift in Sources */,
 				DCE8E83664F9F659600A7597 /* StatusBarView.swift in Sources */,
 				A26507F8F66242D6FAA3E139 /* TaskDetailFlowView.swift in Sources */,
 				82B27E2198FC24360DD13BF3 /* TimeSeriesBuffer.swift in Sources */,
@@ -587,6 +602,7 @@
 				60DA74381F59691A4B8829CF /* AppSettingsTests.swift in Sources */,
 				E3FC9D28B3EB2FC2963097B6 /* Aria2ProcessManagerTests.swift in Sources */,
 				7EB67F8B842F89D9768EDE0C /* Aria2RPCClientTests.swift in Sources */,
+				DCD62CE664F13B418ED06A34 /* BitfieldParserTests.swift in Sources */,
 				EFA8FF447E6F6CE6D1D5C253 /* CategoryManagerTests.swift in Sources */,
 				3CD523FEB9C6DA946AD1CD86 /* DownloadCategoryTests.swift in Sources */,
 				28D78AAA4B1649CF2EC86C22 /* DownloadFlowViewModelTests.swift in Sources */,

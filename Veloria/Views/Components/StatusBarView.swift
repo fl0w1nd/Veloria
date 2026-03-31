@@ -1,14 +1,22 @@
 import SwiftUI
 import SwiftData
 
-/// Bottom status bar: connection status · task counts · global speed.
+/// Bottom status bar: connection status · task counts · global speed (download + upload).
 struct StatusBarView: View {
     @Query private var allItems: [DownloadItem]
     @Environment(DownloadService.self) private var downloadService
+    @Environment(DownloadFlowViewModel.self) private var flowViewModel
 
-    private var totalSpeed: Int64 {
-        allItems.filter { $0.status == .downloading }
-            .reduce(0) { $0 + $1.speed }
+    private var totalDownloadSpeed: Int64 {
+        flowViewModel.globalStat?.currentDownloadSpeed ?? 0
+    }
+
+    private var totalUploadSpeed: Int64 {
+        flowViewModel.globalStat?.currentUploadSpeed ?? 0
+    }
+
+    private var totalConnections: Int {
+        flowViewModel.activeTasks.reduce(0) { $0 + $1.connectionCount }
     }
 
     var body: some View {
@@ -18,7 +26,10 @@ struct StatusBarView: View {
             separator
 
             Label(
-                String(localized: "总任务 \(allItems.count)"),
+                String(
+                    format: String(localized: "总任务 %@"),
+                    "\(allItems.count)"
+                ),
                 systemImage: "arrow.down.to.line"
             )
             .foregroundStyle(.secondary)
@@ -26,15 +37,43 @@ struct StatusBarView: View {
 
             Spacer()
 
-            if totalSpeed > 0 {
-                HStack(spacing: 3) {
-                    Image(systemName: "arrow.down")
-                        .font(.caption2)
-                        .foregroundStyle(.blue)
-                    Text(ByteCountFormatter.formattedSpeed(totalSpeed))
-                        .monospacedDigit()
-                        .font(.caption)
-                        .foregroundStyle(.secondary)
+            HStack(spacing: 10) {
+                if totalConnections > 0 {
+                    HStack(spacing: 2) {
+                        Image(systemName: "link")
+                            .font(.system(size: 9))
+                            .foregroundStyle(.tertiary)
+                        Text("\(totalConnections)")
+                            .font(.caption)
+                            .monospacedDigit()
+                            .foregroundStyle(.tertiary)
+                    }
+                }
+
+                if totalDownloadSpeed > 0 {
+                    HStack(spacing: 3) {
+                        Image(systemName: "arrow.down")
+                            .font(.caption2)
+                            .foregroundStyle(.blue)
+                        Text(ByteCountFormatter.formattedSpeed(totalDownloadSpeed))
+                            .monospacedDigit()
+                            .font(.caption)
+                            .foregroundStyle(.secondary)
+                            .contentTransition(.numericText())
+                    }
+                }
+
+                if totalUploadSpeed > 0 {
+                    HStack(spacing: 3) {
+                        Image(systemName: "arrow.up")
+                            .font(.caption2)
+                            .foregroundStyle(.green)
+                        Text(ByteCountFormatter.formattedSpeed(totalUploadSpeed))
+                            .monospacedDigit()
+                            .font(.caption)
+                            .foregroundStyle(.secondary)
+                            .contentTransition(.numericText())
+                    }
                 }
             }
         }

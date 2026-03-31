@@ -7,6 +7,9 @@ struct TaskDetailData: Sendable {
     var uris: [Aria2URI] = []
     var servers: [Aria2ServerList] = []
     var status: Aria2TaskStatus?
+    var bitfield: String?
+    var pieceCount: Int = 0
+    var pieceLength: Int64 = 0
 }
 
 /// Manages time-series data for the download flow visualization panel.
@@ -29,12 +32,26 @@ final class DownloadFlowViewModel {
     // MARK: - Per-Task Time Series (keyed by aria2 GID)
 
     private(set) var taskSpeedBuffers: [String: TimeSeriesBuffer] = [:]
+    private(set) var taskUploadSpeedBuffers: [String: TimeSeriesBuffer] = [:]
 
     // MARK: - Active Task Snapshots (latest poll data)
 
     private(set) var activeTasks: [Aria2TaskStatus] = []
     private(set) var waitingTasks: [Aria2TaskStatus] = []
     private(set) var globalStat: Aria2GlobalStat?
+
+    // MARK: - Session Statistics
+
+    /// Peak download speed observed during this session.
+    private(set) var peakDownloadSpeed: Int64 = 0
+    /// Peak upload speed observed during this session.
+    private(set) var peakUploadSpeed: Int64 = 0
+    /// Total bytes downloaded across all tasks during this session.
+    private(set) var totalDownloadedSession: Int64 = 0
+    /// Total bytes uploaded across all tasks during this session.
+    private(set) var totalUploadedSession: Int64 = 0
+    /// Session start time for calculating uptime.
+    private(set) var sessionStartTime = Date()
 
     // MARK: - Selected Task Detail
 
@@ -52,6 +69,9 @@ final class DownloadFlowViewModel {
     private var detailPollCount = 0
     private var detailSessionID: UInt64 = 0
 
+    /// Per-task peak download speed tracked across detail sessions.
+    private(set) var selectedTaskPeakSpeed: Int64 = 0
+
     /// Debounce task for selection changes — absorbs transient empty
     /// states emitted by Table when @Query refreshes its data source.
     private var selectionTask: Task<Void, Never>?
@@ -59,6 +79,11 @@ final class DownloadFlowViewModel {
     /// Per-GID cache of last-known non-empty server lists.
     /// Survives detail resets so paused tasks retain connection info.
     private var serverCache: [String: [Aria2ServerList]] = [:]
+
+    /// Last observed completed bytes per task, used to compute session totals.
+    private var lastKnownCompleted: [String: Int64] = [:]
+    /// Accumulated uploaded bytes per task, used to compute session totals.
+    private var lastKnownUploaded: [String: Int64] = [:]
 
     // MARK: - Panel Lifecycle
 
@@ -85,8 +110,22 @@ final class DownloadFlowViewModel {
         return taskSpeedBuffers[gid]
     }
 
+    /// Upload speed buffer for the currently selected task.
+    var selectedTaskUploadSpeedBuffer: TimeSeriesBuffer? {
+        guard let gid = selectedGID else { return nil }
+        return taskUploadSpeedBuffers[gid]
+    }
+
     var isShowingTaskDetail: Bool {
         selectedItemID != nil
+    }
+
+    /// Formatted session uptime string.
+    var sessionUptime: String {
+        let elapsed = Int(Date().timeIntervalSince(sessionStartTime))
+        if elapsed < 60 { return "\(elapsed)s" }
+        if elapsed < 3600 { return "\(elapsed / 60)m \(elapsed % 60)s" }
+        return "\(elapsed / 3600)h \((elapsed % 3600) / 60)m"
     }
 
     private let rpcClient: Aria2RPCClientProtocol
@@ -101,28 +140,73 @@ final class DownloadFlowViewModel {
     func ingestSnapshot(_ snapshot: Aria2PollSnapshot) {
         let ts = snapshot.timestamp
 
-        globalDownloadSpeed.append(
-            Double(snapshot.globalStat.currentDownloadSpeed), at: ts
-        )
-        globalUploadSpeed.append(
-            Double(snapshot.globalStat.currentUploadSpeed), at: ts
-        )
+        let dlSpeed = snapshot.globalStat.currentDownloadSpeed
+        let ulSpeed = snapshot.globalStat.currentUploadSpeed
+
+        globalDownloadSpeed.append(Double(dlSpeed), at: ts)
+        globalUploadSpeed.append(Double(ulSpeed), at: ts)
+
+        // Track peak speeds
+        if dlSpeed > peakDownloadSpeed { peakDownloadSpeed = dlSpeed }
+        if ulSpeed > peakUploadSpeed { peakUploadSpeed = ulSpeed }
+
+        // Track session transfer totals via per-task delta accumulation.
+        // Use all visible tasks so tasks that move from active -> stopped
+        // still contribute their final chunk during the transition poll.
+        for task in snapshot.allTasks {
+            let prev = lastKnownCompleted[task.gid] ?? task.completedBytes
+            let completedDelta = task.completedBytes - prev
+            if completedDelta > 0 {
+                totalDownloadedSession += completedDelta
+            }
+            lastKnownCompleted[task.gid] = task.completedBytes
+
+            let previousUploaded = lastKnownUploaded[task.gid] ?? task.uploadedBytes
+            let uploadedDelta = task.uploadedBytes - previousUploaded
+            if uploadedDelta > 0 {
+                totalUploadedSession += uploadedDelta
+            }
+            lastKnownUploaded[task.gid] = task.uploadedBytes
+        }
 
         activeTasks = snapshot.activeTasks
         waitingTasks = snapshot.waitingTasks
         globalStat = snapshot.globalStat
 
-        let activeGIDs = Set(snapshot.activeTasks.map(\.gid))
-        for task in snapshot.activeTasks {
+        var trackedSpeedTasks = snapshot.activeTasks
+        if let selectedGID,
+           let selectedTask = snapshot.allTasks.first(where: { $0.gid == selectedGID }),
+           trackedSpeedTasks.contains(where: { $0.gid == selectedGID }) == false
+        {
+            // Keep the selected task's chart alive even after pause/queue/complete
+            // by continuing to append its current speed (usually 0) into the buffer.
+            trackedSpeedTasks.append(selectedTask)
+        }
+
+        let trackedSpeedGIDs = Set(trackedSpeedTasks.map(\.gid))
+        for task in trackedSpeedTasks {
             if taskSpeedBuffers[task.gid] == nil {
                 taskSpeedBuffers[task.gid] = TimeSeriesBuffer(capacity: bufferCapacity)
             }
             taskSpeedBuffers[task.gid]?.append(Double(task.speed), at: ts)
+
+            if taskUploadSpeedBuffers[task.gid] == nil {
+                taskUploadSpeedBuffers[task.gid] = TimeSeriesBuffer(capacity: bufferCapacity)
+            }
+            taskUploadSpeedBuffers[task.gid]?.append(Double(task.uploadSpeedValue), at: ts)
         }
 
-        let staleGIDs = Set(taskSpeedBuffers.keys).subtracting(activeGIDs)
+        let staleGIDs = Set(taskSpeedBuffers.keys).subtracting(trackedSpeedGIDs)
         for gid in staleGIDs {
             taskSpeedBuffers.removeValue(forKey: gid)
+            taskUploadSpeedBuffers.removeValue(forKey: gid)
+        }
+
+        let visibleTaskGIDs = Set(snapshot.allTasks.map(\.gid))
+        let staleTransferGIDs = Set(lastKnownCompleted.keys).subtracting(visibleTaskGIDs)
+        for gid in staleTransferGIDs {
+            lastKnownCompleted.removeValue(forKey: gid)
+            lastKnownUploaded.removeValue(forKey: gid)
         }
 
         // Auto-restart detail polling after reconnect if a task was selected
@@ -247,6 +331,7 @@ final class DownloadFlowViewModel {
         detailSessionID &+= 1
         selectedGID = gid
         detailPollCount = 0
+        selectedTaskPeakSpeed = 0
 
         taskDetail = nil
 
@@ -289,6 +374,11 @@ final class DownloadFlowViewModel {
             return
         }
 
+        // Track per-task peak speed
+        if fetchedStatus.speed > selectedTaskPeakSpeed {
+            selectedTaskPeakSpeed = fetchedStatus.speed
+        }
+
         let fetchedFiles = (try? await rpcClient.getFiles(gid: gid)) ?? []
         let fetchedUris = (try? await rpcClient.getUris(gid: gid)) ?? []
 
@@ -323,7 +413,10 @@ final class DownloadFlowViewModel {
             files: fetchedFiles,
             uris: fetchedUris,
             servers: fetchedServers,
-            status: fetchedStatus
+            status: fetchedStatus,
+            bitfield: fetchedStatus.bitfield,
+            pieceCount: fetchedStatus.numPiecesValue,
+            pieceLength: fetchedStatus.pieceLengthValue
         )
     }
 

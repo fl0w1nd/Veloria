@@ -9,39 +9,58 @@ struct DownloadFlowViewModelTests {
     private func makeSnapshot(
         downloadSpeed: Int64 = 1000,
         uploadSpeed: Int64 = 200,
-        activeTasks: [Aria2TaskStatus] = []
+        activeTasks: [Aria2TaskStatus] = [],
+        waitingTasks: [Aria2TaskStatus] = [],
+        stoppedTasks: [Aria2TaskStatus] = []
     ) -> Aria2PollSnapshot {
         Aria2PollSnapshot(
             timestamp: Date(),
             activeTasks: activeTasks,
-            waitingTasks: [],
-            stoppedTasks: [],
+            waitingTasks: waitingTasks,
+            stoppedTasks: stoppedTasks,
             globalStat: Aria2GlobalStat(
                 downloadSpeed: String(downloadSpeed),
                 uploadSpeed: String(uploadSpeed),
                 numActive: String(activeTasks.count),
-                numWaiting: "0",
-                numStopped: "0",
-                numStoppedTotal: "0"
+                numWaiting: String(waitingTasks.count),
+                numStopped: String(stoppedTasks.count),
+                numStoppedTotal: String(stoppedTasks.count)
             )
         )
     }
 
-    private func makeStatus(gid: String, speed: Int64 = 500, status: String = "active") -> Aria2TaskStatus {
+    private func makeStatus(
+        gid: String,
+        speed: Int64 = 500,
+        uploadSpeed: Int64 = 0,
+        completedBytes: Int64 = 500_000,
+        uploadedBytes: Int64 = 0,
+        status: String = "active"
+    ) -> Aria2TaskStatus {
         Aria2TaskStatus(
             gid: gid,
             status: status,
             totalLength: "1000000",
-            completedLength: "500000",
+            completedLength: String(completedBytes),
             downloadSpeed: String(speed),
-            uploadSpeed: "0",
+            uploadSpeed: String(uploadSpeed),
+            uploadLength: String(uploadedBytes),
             connections: "4",
             numPieces: "10",
+            pieceLength: nil,
+            bitfield: nil,
             dir: "/tmp",
             files: nil,
             errorCode: nil,
             errorMessage: nil,
-            bittorrent: nil
+            bittorrent: nil,
+            infoHash: nil,
+            numSeeders: nil,
+            seeder: nil,
+            verifiedLength: nil,
+            followedBy: nil,
+            following: nil,
+            belongsTo: nil
         )
     }
 
@@ -79,6 +98,127 @@ struct DownloadFlowViewModelTests {
 
         #expect(vm.globalDownloadSpeed.latest?.value == 5000)
         #expect(vm.globalUploadSpeed.latest?.value == 1000)
+    }
+
+    @Test("Session transfer totals use per-task deltas")
+    func sessionTransferTotalsUsePerTaskDeltas() {
+        let vm = DownloadFlowViewModel(rpcClient: MockAria2RPCClient())
+
+        vm.ingestSnapshot(
+            makeSnapshot(
+                activeTasks: [
+                    makeStatus(
+                        gid: "gid-a",
+                        speed: 1_000,
+                        uploadSpeed: 100,
+                        completedBytes: 1_000,
+                        uploadedBytes: 200
+                    )
+                ]
+            )
+        )
+
+        #expect(vm.totalDownloadedSession == 0)
+        #expect(vm.totalUploadedSession == 0)
+
+        vm.ingestSnapshot(
+            makeSnapshot(
+                activeTasks: [
+                    makeStatus(
+                        gid: "gid-a",
+                        speed: 1_200,
+                        uploadSpeed: 150,
+                        completedBytes: 1_600,
+                        uploadedBytes: 320
+                    )
+                ]
+            )
+        )
+
+        #expect(vm.totalDownloadedSession == 600)
+        #expect(vm.totalUploadedSession == 120)
+    }
+
+    @Test("Session download totals keep final chunk after task moves to stopped")
+    func sessionTotalsIncludeFinalStoppedChunk() {
+        let vm = DownloadFlowViewModel(rpcClient: MockAria2RPCClient())
+
+        vm.ingestSnapshot(
+            makeSnapshot(
+                activeTasks: [
+                    makeStatus(gid: "gid-a", completedBytes: 4_000, status: "active")
+                ]
+            )
+        )
+
+        vm.ingestSnapshot(
+            makeSnapshot(
+                stoppedTasks: [
+                    makeStatus(gid: "gid-a", completedBytes: 5_000, status: "complete")
+                ]
+            )
+        )
+
+        #expect(vm.totalDownloadedSession == 1_000)
+    }
+
+    @Test("Session upload totals do not re-add cumulative upload length")
+    func sessionUploadTotalsDoNotReAddCumulativeValues() {
+        let vm = DownloadFlowViewModel(rpcClient: MockAria2RPCClient())
+
+        vm.ingestSnapshot(
+            makeSnapshot(
+                activeTasks: [
+                    makeStatus(gid: "gid-a", uploadSpeed: 80, uploadedBytes: 256)
+                ]
+            )
+        )
+
+        vm.ingestSnapshot(
+            makeSnapshot(
+                activeTasks: [
+                    makeStatus(gid: "gid-a", uploadSpeed: 90, uploadedBytes: 256)
+                ]
+            )
+        )
+
+        vm.ingestSnapshot(
+            makeSnapshot(
+                activeTasks: [
+                    makeStatus(gid: "gid-a", uploadSpeed: 100, uploadedBytes: 300)
+                ]
+            )
+        )
+
+        #expect(vm.totalUploadedSession == 44)
+    }
+
+    @Test("Selected task chart stays visible and falls to zero after pause")
+    func selectedTaskChartFallsToZeroAfterPause() throws {
+        let vm = DownloadFlowViewModel(rpcClient: MockAria2RPCClient())
+        let context = try makeModelContext()
+        let item = try insertItem(gid: "gid-a", fileName: "paused.zip", context: context)
+
+        vm.showTask(for: item.id, modelContext: context)
+
+        vm.ingestSnapshot(
+            makeSnapshot(
+                activeTasks: [
+                    makeStatus(gid: "gid-a", speed: 1_500, status: "active")
+                ]
+            )
+        )
+
+        vm.ingestSnapshot(
+            makeSnapshot(
+                waitingTasks: [
+                    makeStatus(gid: "gid-a", speed: 0, status: "paused")
+                ]
+            )
+        )
+
+        #expect(vm.selectedTaskSpeedBuffer?.points.count == 2)
+        #expect(vm.selectedTaskSpeedBuffer?.latest?.value == 0)
     }
 
     @Test("Selecting one item immediately enters task mode")
@@ -171,13 +311,23 @@ struct DownloadFlowViewModelTests {
                 completedLength: "500000",
                 downloadSpeed: "800",
                 uploadSpeed: "0",
+                uploadLength: nil,
                 connections: "4",
                 numPieces: "10",
+                pieceLength: nil,
+                bitfield: nil,
                 dir: "/tmp",
                 files: nil,
                 errorCode: nil,
                 errorMessage: nil,
-                bittorrent: nil
+                bittorrent: nil,
+                infoHash: nil,
+                numSeeders: nil,
+                seeder: nil,
+                verifiedLength: nil,
+                followedBy: nil,
+                following: nil,
+                belongsTo: nil
             )
         }
 
