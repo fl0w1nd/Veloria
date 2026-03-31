@@ -17,7 +17,6 @@ struct ProxySettingsTab: View {
                 Section {
                     Picker(String(localized: "全局代理"), selection: bindable(settings, \.globalProxyID)) {
                         Text(String(localized: "不使用")).tag(UUID?.none)
-                        Divider()
                         ForEach(settings.proxyConfigs) { proxy in
                             Text(proxy.alias).tag(UUID?.some(proxy.id))
                         }
