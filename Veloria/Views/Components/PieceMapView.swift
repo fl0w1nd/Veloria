@@ -24,7 +24,7 @@ struct PieceMapView: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 2) {
-            pieceHeader
+            pieceProgressHeader
 
             if totalPieces > 0 {
                 pieceGrid
@@ -32,15 +32,8 @@ struct PieceMapView: View {
         }
     }
 
-    private var pieceHeader: some View {
-        HStack(spacing: 4) {
-            Label(
-                String(localized: "分片"),
-                systemImage: "square.grid.3x3.fill"
-            )
-            .font(.caption2)
-            .foregroundStyle(.secondary)
-
+    private var pieceProgressHeader: some View {
+        HStack {
             Spacer()
 
             Text(
