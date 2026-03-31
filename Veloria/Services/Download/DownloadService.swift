@@ -347,7 +347,11 @@ final class DownloadService {
             do {
                 let status = try await rpcClient.tellStatus(gid: gid)
                 item.status = status.downloadStatus
-                item.downloadedBytes = status.completedBytes
+                item.downloadedBytes = mergedCompletedBytes(
+                    current: item.downloadedBytes,
+                    remote: status.completedBytes,
+                    status: status.downloadStatus
+                )
                 if status.totalBytes > 0 { item.totalBytes = status.totalBytes }
             } catch {
                 // aria2 doesn't know this GID — resubmit
@@ -397,7 +401,11 @@ final class DownloadService {
 
         let previousStatus = item.status
         item.status = task.downloadStatus
-        item.downloadedBytes = task.completedBytes
+        item.downloadedBytes = mergedCompletedBytes(
+            current: item.downloadedBytes,
+            remote: task.completedBytes,
+            status: task.downloadStatus
+        )
         item.speed = task.speed
 
         if task.totalBytes > 0 {
@@ -426,6 +434,17 @@ final class DownloadService {
                 }
             }
         }
+    }
+
+    func mergedCompletedBytes(
+        current: Int64,
+        remote: Int64,
+        status: DownloadStatus
+    ) -> Int64 {
+        if status == .paused, remote == 0, current > 0 {
+            return current
+        }
+        return remote
     }
 
     private func debugLog(_ message: String) {

@@ -124,4 +124,11 @@ struct DownloadServiceTests {
         await service.applySettingsChange(["max-overall-download-limit": "1048576"])
         #expect(mockClient.changedOptions["max-overall-download-limit"] == "1048576")
     }
+
+    @Test("mergedCompletedBytes keeps paused progress when aria2 reports zero")
+    func mergedCompletedBytesKeepsPausedProgress() {
+        #expect(service.mergedCompletedBytes(current: 123, remote: 0, status: .paused) == 123)
+        #expect(service.mergedCompletedBytes(current: 123, remote: 0, status: .downloading) == 0)
+        #expect(service.mergedCompletedBytes(current: 123, remote: 456, status: .paused) == 456)
+    }
 }

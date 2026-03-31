@@ -33,28 +33,32 @@ struct SidebarView: View {
                     icon: "tray.full.fill",
                     count: allItems.count,
                     tint: .primary,
-                    tag: .all
+                    tag: .all,
+                    isSelected: selection == .all
                 )
                 SidebarRow(
                     title: String(localized: "下载中"),
                     icon: "arrow.down.circle.fill",
                     count: activeCount,
                     tint: .blue,
-                    tag: .active
+                    tag: .active,
+                    isSelected: selection == .active
                 )
                 SidebarRow(
                     title: String(localized: "已完成"),
                     icon: "checkmark.circle.fill",
                     count: completedCount,
                     tint: .green,
-                    tag: .completed
+                    tag: .completed,
+                    isSelected: selection == .completed
                 )
                 SidebarRow(
                     title: String(localized: "失败"),
                     icon: "exclamationmark.triangle.fill",
                     count: failedCount,
                     tint: .red,
-                    tag: .failed
+                    tag: .failed,
+                    isSelected: selection == .failed
                 )
             }
 
@@ -65,7 +69,8 @@ struct SidebarView: View {
                         icon: category.iconName,
                         count: itemCount(for: category.id),
                         tint: categoryTint(for: category.iconName),
-                        tag: .category(category.id)
+                        tag: .category(category.id),
+                        isSelected: selection == .category(category.id)
                     )
                 }
             }
@@ -94,6 +99,7 @@ private struct SidebarRow: View {
     let count: Int
     let tint: Color
     let tag: SidebarFilter
+    let isSelected: Bool
 
     var body: some View {
         Label {
@@ -111,6 +117,7 @@ private struct SidebarRow: View {
             Image(systemName: icon)
                 .foregroundStyle(tint)
                 .symbolRenderingMode(.hierarchical)
+                .symbolEffect(.bounce, options: .nonRepeating, value: isSelected)
         }
         .tag(tag)
     }

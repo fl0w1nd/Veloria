@@ -294,6 +294,44 @@ struct DownloadFlowViewModelTests {
         #expect(vm.selectedGID == "gid-b")
     }
 
+    @Test("refreshSelection updates persisted fallback bytes")
+    func refreshSelectionUpdatesPersistedFallbackBytes() throws {
+        let vm = DownloadFlowViewModel(rpcClient: MockAria2RPCClient())
+        let item = try insertItem(gid: "gid-a", fileName: "sample.iso", context: context)
+        item.totalBytes = 1_000
+        item.downloadedBytes = 250
+        try context.save()
+
+        vm.handleSelectionChange([item.id], modelContext: context)
+        #expect(vm.selectedItemTotalBytes == 1_000)
+        #expect(vm.selectedItemDownloadedBytes == 250)
+
+        item.downloadedBytes = 600
+        try context.save()
+
+        vm.refreshSelection(modelContext: context)
+
+        #expect(vm.selectedItemDownloadedBytes == 600)
+    }
+
+    @Test("paused single file detail falls back to persisted bytes")
+    func pausedSingleFileDetailFallsBackToPersistedBytes() throws {
+        let vm = DownloadFlowViewModel(rpcClient: MockAria2RPCClient())
+        let item = try insertItem(gid: "gid-a", fileName: "sample.iso", context: context)
+        item.totalBytes = 1_000
+        item.downloadedBytes = 250
+        item.status = .paused
+        try context.save()
+
+        vm.handleSelectionChange([item.id], modelContext: context)
+
+        #expect(vm.effectiveSelectedTotalBytes(liveTotal: 0, status: .paused) == 1_000)
+        #expect(vm.effectiveSelectedCompletedBytes(liveCompleted: 0, status: .paused) == 250)
+        #expect(vm.effectiveFileTotalBytes(liveTotal: 0, fileCount: 1, status: .paused) == 1_000)
+        #expect(vm.effectiveFileCompletedBytes(liveCompleted: 0, fileCount: 1, status: .paused) == 250)
+        #expect(vm.effectiveFileCompletedBytes(liveCompleted: 0, fileCount: 2, status: .paused) == 0)
+    }
+
     @Test("Late response from old selection cannot clear newer task mode")
     func lateResponseCannotClearNewSelection() async throws {
         let client = MockAria2RPCClient()

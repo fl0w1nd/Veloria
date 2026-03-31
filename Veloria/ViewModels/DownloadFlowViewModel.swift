@@ -59,6 +59,9 @@ final class DownloadFlowViewModel {
     /// This prevents transient RPC failures from kicking the UI back to global mode.
     private(set) var selectedItemID: UUID?
     private(set) var selectedTaskTitle: String?
+    /// Fallback data from DownloadItem for when aria2 reports 0 (e.g. paused tasks).
+    private(set) var selectedItemTotalBytes: Int64?
+    private(set) var selectedItemDownloadedBytes: Int64 = 0
     /// Last gid resolved from the selected item.
     /// Stored separately so repeated snapshot refreshes do not resurrect a stale detail session.
     private var selectedResolvedGID: String?
@@ -256,6 +259,60 @@ final class DownloadFlowViewModel {
         resolveSelection(for: selectedItemID, modelContext: modelContext, preserveItemSelection: true)
     }
 
+    func effectiveSelectedTotalBytes(
+        liveTotal: Int64,
+        status: DownloadStatus?
+    ) -> Int64 {
+        if liveTotal > 0 {
+            return liveTotal
+        }
+        if status == .paused, let selectedItemTotalBytes, selectedItemTotalBytes > 0 {
+            return selectedItemTotalBytes
+        }
+        return 0
+    }
+
+    func effectiveSelectedCompletedBytes(
+        liveCompleted: Int64,
+        status: DownloadStatus?
+    ) -> Int64 {
+        if liveCompleted > 0 {
+            return liveCompleted
+        }
+        if status == .paused, selectedItemDownloadedBytes > 0 {
+            return selectedItemDownloadedBytes
+        }
+        return 0
+    }
+
+    func effectiveFileTotalBytes(
+        liveTotal: Int64,
+        fileCount: Int,
+        status: DownloadStatus?
+    ) -> Int64 {
+        if liveTotal > 0 {
+            return liveTotal
+        }
+        if fileCount == 1, status == .paused, let selectedItemTotalBytes, selectedItemTotalBytes > 0 {
+            return selectedItemTotalBytes
+        }
+        return 0
+    }
+
+    func effectiveFileCompletedBytes(
+        liveCompleted: Int64,
+        fileCount: Int,
+        status: DownloadStatus?
+    ) -> Int64 {
+        if liveCompleted > 0 {
+            return liveCompleted
+        }
+        if fileCount == 1, status == .paused, selectedItemDownloadedBytes > 0 {
+            return selectedItemDownloadedBytes
+        }
+        return 0
+    }
+
     func showTask(for itemID: UUID, modelContext: ModelContext) {
         selectionTask?.cancel()
         commitSelection(itemID: itemID, modelContext: modelContext)
@@ -310,6 +367,8 @@ final class DownloadFlowViewModel {
         }
 
         selectedTaskTitle = item.fileName
+        selectedItemTotalBytes = item.totalBytes
+        selectedItemDownloadedBytes = item.downloadedBytes
         let resolvedGID = item.aria2Gid
         let didChangeResolvedGID = resolvedGID != selectedResolvedGID
         selectedResolvedGID = resolvedGID

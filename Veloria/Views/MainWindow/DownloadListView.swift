@@ -99,38 +99,16 @@ struct DownloadListView: View {
 
     private var downloadTable: some View {
         Table(of: DownloadItem.self, selection: $selectedItems) {
-            TableColumn(String(localized: "文件名")) { (item: DownloadItem) in
+            TableColumn("") { item in
                 DownloadRowView(item: item)
             }
-            .width(min: 250, ideal: 400)
-
-            TableColumn(String(localized: "大小")) { (item: DownloadItem) in
-                Text(ByteCountFormatter.formatted(item.totalBytes))
-                    .monospacedDigit()
-                    .foregroundStyle(.secondary)
-            }
-            .width(min: 60, ideal: 80)
-
-            TableColumn(String(localized: "状态")) { (item: DownloadItem) in
-                DownloadStatusBadge(status: item.status)
-            }
-            .width(min: 70, ideal: 90)
-
-            TableColumn(String(localized: "速度")) { (item: DownloadItem) in
-                speedCell(for: item)
-            }
-            .width(min: 80, ideal: 100)
-
-            TableColumn(String(localized: "日期")) { (item: DownloadItem) in
-                Text(item.createdAt, style: .date)
-                    .foregroundStyle(.tertiary)
-            }
-            .width(min: 80, ideal: 100)
         } rows: {
             ForEach(filteredItems) { item in
                 TableRow(item)
             }
         }
+        .tableColumnHeaders(.hidden)
+        .tableStyle(.inset(alternatesRowBackgrounds: false))
         .background {
             TableClickObserver(
                 rowIDs: filteredItems.map(\.id),
@@ -138,22 +116,11 @@ struct DownloadListView: View {
                 onBackgroundClick: onBackgroundClick
             )
         }
-        .tableStyle(.bordered(alternatesRowBackgrounds: true))
         .contextMenu(forSelectionType: UUID.self) { ids in
             contextMenuContent(for: ids)
         }
     }
 
-    @ViewBuilder
-    private func speedCell(for item: DownloadItem) -> some View {
-        if item.status == .downloading, item.speed > 0 {
-            Text(ByteCountFormatter.formattedSpeed(item.speed))
-                .monospacedDigit()
-                .foregroundStyle(.blue)
-        } else {
-            Text("")
-        }
-    }
 
     // MARK: - Context Menu
 
@@ -337,7 +304,7 @@ struct DownloadListView: View {
 
     @ToolbarContentBuilder
     private var toolbarContent: some ToolbarContent {
-        ToolbarItemGroup(placement: .primaryAction) {
+        ToolbarItemGroup(placement: .navigation) {
             Button {
                 showAddDownload = true
             } label: {
@@ -404,6 +371,7 @@ struct DownloadListView: View {
             .help(String(localized: "删除选中项"))
             .disabled(visibleSelectedItems.isEmpty)
         }
+
     }
 
     // MARK: - Selection-scoped Actions
@@ -429,6 +397,13 @@ struct DownloadListView: View {
     }
 }
 
+// MARK: - AppKit Click Observer
+
+/// Bridges AppKit hit-testing to provide reliable row/background click
+/// detection on the underlying NSTableView. SwiftUI Table(selection:)
+/// emits transient empty selections during @Query-driven refreshes,
+/// which can swallow user clicks. This observer operates at the AppKit
+/// layer where gesture recognition is unaffected by SwiftUI diffing.
 private struct TableClickObserver: NSViewRepresentable {
     let rowIDs: [UUID]
     let onItemClick: (UUID) -> Void
@@ -478,10 +453,6 @@ private struct TableClickObserver: NSViewRepresentable {
                 return
             }
 
-            // SwiftUI Table selection is reliable for keyboard/programmatic changes,
-            // but physical pointer clicks can miss or reorder selection callbacks.
-            // Observe hit-testing at the AppKit table boundary so row clicks and
-            // background clicks always produce explicit panel navigation intents.
             let clipView = scrollView.contentView
             guard observedClipView !== clipView else {
                 self.tableView = tableView
@@ -494,7 +465,10 @@ private struct TableClickObserver: NSViewRepresentable {
             self.tableView = tableView
         }
 
-        func gestureRecognizer(_ gestureRecognizer: NSGestureRecognizer, shouldRecognizeSimultaneouslyWith otherGestureRecognizer: NSGestureRecognizer) -> Bool {
+        func gestureRecognizer(
+            _ gestureRecognizer: NSGestureRecognizer,
+            shouldRecognizeSimultaneouslyWith otherGestureRecognizer: NSGestureRecognizer
+        ) -> Bool {
             true
         }
 
@@ -526,16 +500,15 @@ private struct TableClickObserver: NSViewRepresentable {
 
         private func findScrollView(in root: NSView) -> NSScrollView? {
             if let scrollView = root as? NSScrollView,
-               scrollView.documentView is NSTableView {
+               scrollView.documentView is NSTableView
+            {
                 return scrollView
             }
-
             for subview in root.subviews {
                 if let match = findScrollView(in: subview) {
                     return match
                 }
             }
-
             return nil
         }
     }

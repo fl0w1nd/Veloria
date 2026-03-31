@@ -6,64 +6,122 @@ struct TaskDetailFlowView: View {
     @Environment(DownloadFlowViewModel.self) private var viewModel
 
     private var status: Aria2TaskStatus? { viewModel.taskDetail?.status }
+    private var statusKind: DownloadStatus? { status?.downloadStatus }
+
+    /// Effective total bytes: prefer aria2 live data, fall back to DownloadItem.
+    private var effectiveTotalBytes: Int64 {
+        viewModel.effectiveSelectedTotalBytes(
+            liveTotal: status?.totalBytes ?? 0,
+            status: statusKind
+        )
+    }
+
+    /// Effective completed bytes: prefer aria2 live data, fall back to DownloadItem.
+    private var effectiveCompletedBytes: Int64 {
+        viewModel.effectiveSelectedCompletedBytes(
+            liveCompleted: status?.completedBytes ?? 0,
+            status: statusKind
+        )
+    }
+
+    private var effectiveProgress: Double {
+        guard effectiveTotalBytes > 0 else { return 0 }
+        return Double(effectiveCompletedBytes) / Double(effectiveTotalBytes)
+    }
 
     var body: some View {
-        VStack(spacing: 0) {
-            headerArea
-                .padding(.horizontal, 16)
-                .padding(.top, 8)
-                .padding(.bottom, 4)
+        ScrollView(.vertical, showsIndicators: true) {
+            VStack(alignment: .leading, spacing: 12) {
+                headerArea
+                    .padding(.top, 12)
 
-            Divider()
-                .padding(.horizontal, 12)
+                Divider()
+                
+                speedChart
+                    .frame(minHeight: 100, idealHeight: 140)
 
-            lowerColumns
-                .padding(.horizontal, 12)
-                .padding(.top, 4)
-                .padding(.bottom, 8)
+                if let detail = viewModel.taskDetail,
+                   let bitfield = detail.bitfield,
+                   !bitfield.isEmpty,
+                   detail.pieceCount > 0
+                {
+                    VStack(alignment: .leading, spacing: 4) {
+                        Label(String(localized: "分片地图"), systemImage: "square.grid.3x3")
+                            .font(.caption2)
+                            .foregroundStyle(.secondary)
+            
+                        PieceMapView(
+                            bitfield: bitfield,
+                            totalPieces: detail.pieceCount,
+                            cellSize: 3,
+                            spacing: 1
+                        )
+                        .frame(height: 60)
+                        .clipShape(RoundedRectangle(cornerRadius: 4))
+                    }
+                }
+
+                Divider()
+
+                detailsSection
+
+                Divider()
+
+                fileSection
+
+                if !serverLists.isEmpty {
+                    Divider()
+
+                    serverSection
+                }
+            }
+            .padding(.horizontal, 16)
+            .padding(.bottom, 20)
         }
     }
 
     // MARK: - Header Area
 
     private var headerArea: some View {
-        VStack(alignment: .leading, spacing: 4) {
+        VStack(alignment: .leading, spacing: 6) {
             // Title row
             HStack(spacing: 8) {
                 FileTypeIcon(fileName: fileName)
-                    .frame(width: 20, height: 20)
+                    .frame(width: 24, height: 24)
 
                 Text(fileName)
-                    .font(.callout)
-                    .fontWeight(.medium)
-                    .lineLimit(1)
+                    .font(.headline)
+                    .lineLimit(2)
                     .truncationMode(.middle)
-
-                if let s = status {
-                    DownloadStatusBadge(status: s.downloadStatus)
-                }
-
-                Spacer()
-
-                if let s = status {
-                    headerMetrics(s)
-                }
             }
 
-            // Progress bar
-            if let s = status, s.totalBytes > 0 {
-                ProgressView(value: s.progress)
-                    .progressViewStyle(.linear)
-                    .tint(progressColor(for: s.downloadStatus))
-
+            // Connection & Source row
+            if let s = status {
                 headerSubline(s)
+            }
+            
+            // Progress bar
+            if let s = status {
+                if effectiveTotalBytes > 0 {
+                    ProgressView(value: effectiveProgress)
+                        .progressViewStyle(.linear)
+                        .tint(progressColor(for: s.downloadStatus))
+                        .padding(.top, 2)
+                }
+
+                HStack {
+                    DownloadStatusBadge(status: s.downloadStatus)
+                        .scaleEffect(0.9, anchor: .leading)
+                    Spacer()
+                    headerMetrics(s)
+                }
             }
         }
     }
 
     private func headerMetrics(_ s: Aria2TaskStatus) -> some View {
-        HStack(spacing: 10) {
-            Text(formattedPercent(Int(s.progress * 100)))
+        HStack(spacing: 8) {
+            Text(formattedPercent(Int(effectiveProgress * 100)))
                 .font(.caption)
                 .fontWeight(.medium)
                 .monospacedDigit()
@@ -116,8 +174,8 @@ struct TaskDetailFlowView: View {
                 )
             )
             let sizeText = formattedRatio(
-                ByteCountFormatter.formatted(s.completedBytes),
-                ByteCountFormatter.formatted(s.totalBytes)
+                ByteCountFormatter.formatted(effectiveCompletedBytes),
+                ByteCountFormatter.formatted(effectiveTotalBytes)
             )
             parts.append(sizeText)
             return parts
@@ -132,61 +190,16 @@ struct TaskDetailFlowView: View {
                 }
                 Text(segment)
                     .font(.caption2)
-                    .monospacedDigit()
-                    .foregroundStyle(.tertiary)
+                    .foregroundStyle(.secondary)
             }
             Spacer()
         }
     }
 
-    // MARK: - Lower Columns
-
-    private var lowerColumns: some View {
-        HStack(spacing: 0) {
-            chartAndPieceColumn
-                .frame(minWidth: 200, idealWidth: 260)
-
-            Divider()
-                .padding(.vertical, 4)
-
-            metadataColumn
-                .frame(minWidth: 200, idealWidth: 260)
-        }
-    }
-
-    // MARK: - Chart + Piece Map Column
-
-    private var chartAndPieceColumn: some View {
-        VStack(alignment: .leading, spacing: 0) {
-            // Speed chart — takes remaining vertical space
-            speedChart
-                .frame(maxHeight: .infinity)
-
-            // Piece map (if bitfield is available)
-            if let detail = viewModel.taskDetail,
-               let bitfield = detail.bitfield,
-               !bitfield.isEmpty,
-               detail.pieceCount > 0
-            {
-                Divider()
-                    .padding(.horizontal, 4)
-                    .padding(.vertical, 2)
-
-                PieceMapView(
-                    bitfield: bitfield,
-                    totalPieces: detail.pieceCount,
-                    cellSize: 3,
-                    spacing: 1
-                )
-                .frame(height: 46)
-            }
-        }
-        .padding(.horizontal, 8)
-        .padding(.vertical, 4)
-    }
+    // MARK: - Modules
 
     private var speedChart: some View {
-        VStack(alignment: .leading, spacing: 2) {
+        VStack(alignment: .leading, spacing: 4) {
             HStack(spacing: 8) {
                 Label(String(localized: "速度"), systemImage: "chart.xyaxis.line")
                     .font(.caption2)
@@ -219,55 +232,36 @@ struct TaskDetailFlowView: View {
                     peakValue: Double(viewModel.selectedTaskPeakSpeed)
                 )
             } else {
-                RoundedRectangle(cornerRadius: 4)
-                    .fill(.quaternary)
+                RoundedRectangle(cornerRadius: 6)
+                    .fill(.quaternary.opacity(0.3))
             }
         }
     }
 
-    // MARK: - Metadata Column
+    private var detailsSection: some View {
+        VStack(alignment: .leading, spacing: 4) {
+            Label(String(localized: "详细信息"), systemImage: "info.circle")
+                .font(.caption2)
+                .foregroundStyle(.secondary)
+                .padding(.bottom, 2)
 
-    private var metadataColumn: some View {
-        ScrollView(.vertical, showsIndicators: false) {
-            VStack(alignment: .leading, spacing: 3) {
-                Label(String(localized: "详细信息"), systemImage: "info.circle")
-                    .font(.caption2)
-                    .foregroundStyle(.secondary)
-                    .padding(.bottom, 2)
-
-                if let s = status {
-                    metadataGrid(s)
-                }
-
-                Divider()
-                    .padding(.vertical, 2)
-
-                fileSection
-
-                // Server connections (collapsible section)
-                if !serverLists.isEmpty {
-                    Divider()
-                        .padding(.vertical, 2)
-
-                    serverSection
-                }
+            if let s = status {
+                metadataGrid(s)
             }
         }
-        .padding(.horizontal, 8)
-        .padding(.vertical, 4)
     }
 
     @ViewBuilder
     private func metadataGrid(_ s: Aria2TaskStatus) -> some View {
         MetadataRow(
             label: String(localized: "大小"),
-            value: ByteCountFormatter.formatted(s.totalBytes),
+            value: ByteCountFormatter.formatted(effectiveTotalBytes),
             icon: "doc"
         )
 
         MetadataRow(
             label: String(localized: "已下载"),
-            value: ByteCountFormatter.formatted(s.completedBytes),
+            value: ByteCountFormatter.formatted(effectiveCompletedBytes),
             icon: "arrow.down.to.line"
         )
 
@@ -384,10 +378,22 @@ struct TaskDetailFlowView: View {
     }
 
     private func fileInfoRow(_ file: Aria2File) -> some View {
+        let fileCount = viewModel.taskDetail?.files.count ?? 1
         let name = (file.path as NSString).lastPathComponent
         let dir = (file.path as NSString).deletingLastPathComponent
-        let total = Int64(file.length) ?? 0
-        let completed = Int64(file.completedLength) ?? 0
+        let total = viewModel.effectiveFileTotalBytes(
+            liveTotal: Int64(file.length) ?? 0,
+            fileCount: fileCount,
+            status: statusKind
+        )
+        let completed = min(
+            viewModel.effectiveFileCompletedBytes(
+                liveCompleted: Int64(file.completedLength) ?? 0,
+                fileCount: fileCount,
+                status: statusKind
+            ),
+            total > 0 ? total : .max
+        )
         let progress = total > 0 ? Double(completed) / Double(total) : 0
 
         return VStack(alignment: .leading, spacing: 2) {
@@ -441,8 +447,8 @@ struct TaskDetailFlowView: View {
 
             Text(
                 formattedRatio(
-                    ByteCountFormatter.formatted(s.completedBytes),
-                    ByteCountFormatter.formatted(s.totalBytes)
+                    ByteCountFormatter.formatted(effectiveCompletedBytes),
+                    ByteCountFormatter.formatted(effectiveTotalBytes)
                 )
             )
             .font(.system(size: 9))

@@ -21,36 +21,38 @@ struct ContentView: View {
             SidebarView(selection: $selectedFilter)
                 .navigationSplitViewColumnWidth(min: 180, ideal: 220, max: 280)
         } detail: {
-            VStack(spacing: 0) {
-                DownloadListView(
-                    filter: selectedFilter,
-                    searchText: $searchText,
-                    selectedItems: $selectedItems,
-                    showAddDownload: $showAddDownload,
-                    showBatchAdd: $showBatchAdd,
-                    onItemClick: { itemID in
-                        selectedItems = [itemID]
-                        guard showFlowPanel else { return }
-                        flowViewModel.showTask(for: itemID, modelContext: modelContext)
-                    },
-                    onBackgroundClick: {
-                        selectedItems.removeAll()
-                        guard showFlowPanel else { return }
-                        flowViewModel.showGlobal()
-                    }
-                )
-                .frame(maxHeight: .infinity)
+            HStack(spacing: 0) {
+                VStack(spacing: 0) {
+                    DownloadListView(
+                        filter: selectedFilter,
+                        searchText: $searchText,
+                        selectedItems: $selectedItems,
+                        showAddDownload: $showAddDownload,
+                        showBatchAdd: $showBatchAdd,
+                        onItemClick: { itemID in
+                            selectedItems = [itemID]
+                            guard showFlowPanel else { return }
+                            flowViewModel.showTask(for: itemID, modelContext: modelContext)
+                        },
+                        onBackgroundClick: {
+                            selectedItems.removeAll()
+                            guard showFlowPanel else { return }
+                            flowViewModel.showGlobal()
+                        }
+                    )
+                    .frame(maxHeight: .infinity)
+                    Divider()
+                        .opacity(0.5)
+                    StatusBarView()
+                        .background(Color(.windowBackgroundColor))
+                }
 
                 if showFlowPanel {
                     Divider()
-
                     DownloadFlowPanel()
-                        .transition(.move(edge: .bottom).combined(with: .opacity))
+                        .frame(minWidth: 300, idealWidth: 340, maxWidth: 420)
+                        .transition(.move(edge: .trailing).combined(with: .opacity))
                 }
-
-                Divider()
-
-                StatusBarView()
             }
             .onChange(of: downloadService.snapshotVersion) {
                 if let snapshot = downloadService.latestSnapshot {
@@ -72,6 +74,7 @@ struct ContentView: View {
                 flowViewModel.handleSelectionChange(newSelection, modelContext: modelContext)
             }
         }
+        .navigationTitle("")
         .searchable(
             text: $searchText,
             placement: .toolbar,

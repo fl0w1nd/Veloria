@@ -10,20 +10,17 @@ struct GlobalFlowView: View {
     private var hasUpload: Bool { viewModel.peakUploadSpeed > 0 }
 
     var body: some View {
-        HStack(spacing: 0) {
-            chartArea
-                .frame(maxWidth: .infinity)
-                .padding(.leading, 16)
-                .padding(.trailing, 8)
-                .padding(.vertical, 10)
+        ScrollView(.vertical, showsIndicators: true) {
+            VStack(alignment: .leading, spacing: 12) {
+                chartArea
+                    .frame(height: 160)
 
-            Divider()
-                .padding(.vertical, 10)
+                Divider()
 
-            statsArea
-                .frame(width: 200)
-                .padding(.horizontal, 12)
-                .padding(.vertical, 10)
+                statsArea
+            }
+            .padding(.horizontal, 16)
+            .padding(.vertical, 12)
         }
     }
 
@@ -65,7 +62,7 @@ struct GlobalFlowView: View {
                 showPeakLine: viewModel.peakDownloadSpeed > 0,
                 peakValue: Double(viewModel.peakDownloadSpeed)
             )
-            .frame(maxHeight: .infinity)
+            .frame(maxWidth: .infinity)
         }
     }
 
@@ -110,13 +107,13 @@ struct GlobalFlowView: View {
     // MARK: - Stats Area (right)
 
     private var statsArea: some View {
-        VStack(spacing: 8) {
+        VStack(alignment: .leading, spacing: 8) {
             LazyVGrid(
                 columns: [
-                    GridItem(.flexible(), spacing: 6),
-                    GridItem(.flexible(), spacing: 6),
+                    GridItem(.flexible(), spacing: 8),
+                    GridItem(.flexible(), spacing: 8),
                 ],
-                spacing: 6
+                spacing: 8
             ) {
                 StatCard(
                     icon: "bolt.fill",
@@ -169,8 +166,6 @@ struct GlobalFlowView: View {
                     )
                 }
             }
-
-            Spacer(minLength: 0)
         }
     }
 

@@ -1,6 +1,6 @@
 import SwiftUI
 
-/// Collapsible bottom panel that shows either the global flow overview
+/// Right-side panel that shows either the global flow overview
 /// or per-task detail, depending on the current selection.
 ///
 /// Both child views are kept alive in a ZStack to avoid structural
@@ -20,7 +20,6 @@ struct DownloadFlowPanel: View {
                 .opacity(showDetail ? 1 : 0)
                 .allowsHitTesting(showDetail)
         }
-        .frame(minHeight: 160, idealHeight: 220, maxHeight: 320)
-        .background(.ultraThinMaterial)
+        .background(.bar)
     }
 }
