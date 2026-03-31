@@ -6,6 +6,16 @@ import Testing
 @Suite("DownloadFlowViewModel")
 @MainActor
 struct DownloadFlowViewModelTests {
+    private let container: ModelContainer
+    private let context: ModelContext
+
+    init() throws {
+        let schema = Schema([DownloadItem.self, DownloadCategory.self, AppSettings.self])
+        let configuration = ModelConfiguration(isStoredInMemoryOnly: true)
+        container = try ModelContainer(for: schema, configurations: [configuration])
+        context = container.mainContext
+    }
+
     private func makeSnapshot(
         downloadSpeed: Int64 = 1000,
         uploadSpeed: Int64 = 200,
@@ -62,13 +72,6 @@ struct DownloadFlowViewModelTests {
             following: nil,
             belongsTo: nil
         )
-    }
-
-    private func makeModelContext() throws -> ModelContext {
-        let schema = Schema([DownloadItem.self, DownloadCategory.self, AppSettings.self])
-        let configuration = ModelConfiguration(isStoredInMemoryOnly: true)
-        let container = try ModelContainer(for: schema, configurations: [configuration])
-        return container.mainContext
     }
 
     @discardableResult
@@ -196,7 +199,6 @@ struct DownloadFlowViewModelTests {
     @Test("Selected task chart stays visible and falls to zero after pause")
     func selectedTaskChartFallsToZeroAfterPause() throws {
         let vm = DownloadFlowViewModel(rpcClient: MockAria2RPCClient())
-        let context = try makeModelContext()
         let item = try insertItem(gid: "gid-a", fileName: "paused.zip", context: context)
 
         vm.showTask(for: item.id, modelContext: context)
@@ -224,7 +226,6 @@ struct DownloadFlowViewModelTests {
     @Test("Selecting one item immediately enters task mode")
     func selectingItemImmediatelyEntersTaskMode() throws {
         let vm = DownloadFlowViewModel(rpcClient: MockAria2RPCClient())
-        let context = try makeModelContext()
         let item = try insertItem(gid: nil, fileName: "instant.pkg", context: context)
 
         vm.handleSelectionChange([item.id], modelContext: context)
@@ -238,7 +239,6 @@ struct DownloadFlowViewModelTests {
     @Test("Deselection is delayed to ignore transient empty selection")
     func deselectionIsDelayed() async throws {
         let vm = DownloadFlowViewModel(rpcClient: MockAria2RPCClient())
-        let context = try makeModelContext()
         let item = try insertItem(gid: "gid-a", context: context)
 
         vm.handleSelectionChange([item.id], modelContext: context)
@@ -259,7 +259,6 @@ struct DownloadFlowViewModelTests {
         let client = MockAria2RPCClient()
         client.tellStatusResult = makeStatus(gid: "gid-a")
         let vm = DownloadFlowViewModel(rpcClient: client)
-        let context = try makeModelContext()
         let item = try insertItem(gid: "gid-a", context: context)
 
         vm.isPanelVisible = true
@@ -280,7 +279,6 @@ struct DownloadFlowViewModelTests {
     @Test("refreshSelection follows aria2 gid changes without leaving task mode")
     func refreshSelectionFollowsGIDChanges() throws {
         let vm = DownloadFlowViewModel(rpcClient: MockAria2RPCClient())
-        let context = try makeModelContext()
         let item = try insertItem(gid: "gid-a", fileName: "sample.iso", context: context)
 
         vm.handleSelectionChange([item.id], modelContext: context)
@@ -332,7 +330,6 @@ struct DownloadFlowViewModelTests {
         }
 
         let vm = DownloadFlowViewModel(rpcClient: client)
-        let context = try makeModelContext()
         let itemA = try insertItem(gid: "gid-a", fileName: "a.iso", context: context)
         let itemB = try insertItem(gid: "gid-b", fileName: "b.iso", context: context)
 
