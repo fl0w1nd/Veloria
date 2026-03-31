@@ -57,6 +57,7 @@ final class DownloadFlowViewModel {
     private(set) var selectedTaskTitle: String?
     private(set) var selectedItemTotalBytes: Int64?
     private(set) var selectedItemDownloadedBytes: Int64 = 0
+    private(set) var selectedTaskProxyAlias: String?
     private var selectedResolvedGID: String?
     private(set) var selectedGID: String?
     private(set) var taskDetail: TaskDetailData?
@@ -196,6 +197,7 @@ final class DownloadFlowViewModel {
         stopDetailPolling()
         selectedResolvedGID = nil
         selectedGID = nil
+        selectedTaskProxyAlias = nil
         taskDetail = nil
     }
 
@@ -266,6 +268,7 @@ final class DownloadFlowViewModel {
     func showGlobal() {
         selectedItemID = nil
         selectedTaskTitle = nil
+        selectedTaskProxyAlias = nil
         selectedResolvedGID = nil
         updateDetailSelection(gid: nil)
     }
@@ -283,6 +286,7 @@ final class DownloadFlowViewModel {
         selectedItemID = itemID
         guard let itemID else {
             selectedTaskTitle = nil
+            selectedTaskProxyAlias = nil
             selectedResolvedGID = nil
             updateDetailSelection(gid: nil)
             return
@@ -300,6 +304,7 @@ final class DownloadFlowViewModel {
             if !preserveItemSelection {
                 selectedItemID = nil
                 selectedTaskTitle = nil
+                selectedTaskProxyAlias = nil
                 selectedResolvedGID = nil
                 updateDetailSelection(gid: nil)
             }
@@ -309,6 +314,7 @@ final class DownloadFlowViewModel {
         selectedTaskTitle = task.fileName
         selectedItemTotalBytes = task.totalBytes
         selectedItemDownloadedBytes = task.downloadedBytes
+        selectedTaskProxyAlias = task.activeProxyAlias
         let resolvedGID = task.aria2Gid
         let didChangeResolvedGID = resolvedGID != selectedResolvedGID
         selectedResolvedGID = resolvedGID

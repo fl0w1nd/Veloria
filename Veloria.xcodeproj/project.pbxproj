@@ -9,6 +9,7 @@
 /* Begin PBXBuildFile section */
 		001217B03E6E41D29BD7EFD2 /* MockAria2RPCTransport.swift in Sources */ = {isa = PBXBuildFile; fileRef = EA06F50EB7D9CB738025A014 /* MockAria2RPCTransport.swift */; };
 		0BD0DEB52B52589D21A313D8 /* ContentView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 2A0A3268A0582E3CC0D7BD36 /* ContentView.swift */; };
+		0FDE3D3E5F26495913319BC7 /* ProxySettingsTab.swift in Sources */ = {isa = PBXBuildFile; fileRef = 8F6E1BEF3A4E1E2D4EBAC937 /* ProxySettingsTab.swift */; };
 		1141A6B08FA5A3D81BD76019 /* CategoryManager.swift in Sources */ = {isa = PBXBuildFile; fileRef = CBC33F6C3A8A4C2C933D5A28 /* CategoryManager.swift */; };
 		1E4F7BF4D74EDC07D53E058A /* Aria2RPCClientProtocol.swift in Sources */ = {isa = PBXBuildFile; fileRef = 38F387A5AD4DF40BE7E6454F /* Aria2RPCClientProtocol.swift */; };
 		1EF07129C4B6283EAEBC6A4F /* SpeedSettingsTab.swift in Sources */ = {isa = PBXBuildFile; fileRef = 3DB32B69196429BC65E07FC2 /* SpeedSettingsTab.swift */; };
@@ -62,6 +63,7 @@
 		A747B5711C38088F3027505C /* DownloadItemTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 78C825A527828EA4D057E381 /* DownloadItemTests.swift */; };
 		A7556021222987A9F827D36F /* Assets.xcassets in Resources */ = {isa = PBXBuildFile; fileRef = 8AAAB048778BC9AC87D1A5D6 /* Assets.xcassets */; };
 		ACE119EBE4E1AB87ED83FE66 /* MockAria2RPCClient.swift in Sources */ = {isa = PBXBuildFile; fileRef = AA9F4E9BB4AB64AF0AEE2328 /* MockAria2RPCClient.swift */; };
+		B7D207CC02723574AA1BC66B /* ProxyConfig.swift in Sources */ = {isa = PBXBuildFile; fileRef = 221260EA2A783AC7A681D5BB /* ProxyConfig.swift */; };
 		BF94EC1A4FDE5F6B880830BC /* FileTypeIconMapTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = EF627CE04BC3F80C1AC53EFE /* FileTypeIconMapTests.swift */; };
 		CEB26074A623F1BF0893C6ED /* TaskRuntimeState.swift in Sources */ = {isa = PBXBuildFile; fileRef = 1C350A19CE854C04E0204A9F /* TaskRuntimeState.swift */; };
 		CF4B5A397EFABED8B59C8E37 /* GeneralSettingsTab.swift in Sources */ = {isa = PBXBuildFile; fileRef = 0B9208C113FC3214B4D5A6EF /* GeneralSettingsTab.swift */; };
@@ -97,6 +99,7 @@
 		0B9208C113FC3214B4D5A6EF /* GeneralSettingsTab.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = GeneralSettingsTab.swift; sourceTree = "<group>"; };
 		1177C37DF3D3780D04FE0918 /* EngineProfile.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = EngineProfile.swift; sourceTree = "<group>"; };
 		1C350A19CE854C04E0204A9F /* TaskRuntimeState.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TaskRuntimeState.swift; sourceTree = "<group>"; };
+		221260EA2A783AC7A681D5BB /* ProxyConfig.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = ProxyConfig.swift; sourceTree = "<group>"; };
 		253337542E7075C68FAB9D8D /* NotificationService.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = NotificationService.swift; sourceTree = "<group>"; };
 		2565391502127565F48F2010 /* DownloadListHeaderView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DownloadListHeaderView.swift; sourceTree = "<group>"; };
 		2A0A3268A0582E3CC0D7BD36 /* ContentView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ContentView.swift; sourceTree = "<group>"; };
@@ -132,6 +135,7 @@
 		8B6E8003D342242985060926 /* DownloadRepository.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DownloadRepository.swift; sourceTree = "<group>"; };
 		8D701E81D4889FFEC78AB72B /* Localizable.xcstrings */ = {isa = PBXFileReference; lastKnownFileType = text.json.xcstrings; path = Localizable.xcstrings; sourceTree = "<group>"; };
 		8F46B67CC6616DAE5571C035 /* URLMetadataService.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = URLMetadataService.swift; sourceTree = "<group>"; };
+		8F6E1BEF3A4E1E2D4EBAC937 /* ProxySettingsTab.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = ProxySettingsTab.swift; sourceTree = "<group>"; };
 		91C98A88568EFF0CCCFA8531 /* TimeSeriesBufferTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TimeSeriesBufferTests.swift; sourceTree = "<group>"; };
 		94A33C7498F20812BF0CE5CA /* Aria2RPCClientTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Aria2RPCClientTests.swift; sourceTree = "<group>"; };
 		95AE987A0DA4366670A8D5ED /* Aria2ProcessManager.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Aria2ProcessManager.swift; sourceTree = "<group>"; };
@@ -242,6 +246,7 @@
 				533A63C34A16C441BF3BECB5 /* SidebarFilter.swift */,
 				1C350A19CE854C04E0204A9F /* TaskRuntimeState.swift */,
 				F608E909D94E4128C22441F8 /* TimeSeriesBuffer.swift */,
+				221260EA2A783AC7A681D5BB /* ProxyConfig.swift */,
 			);
 			path = Models;
 			sourceTree = "<group>";
@@ -420,6 +425,7 @@
 				0B9208C113FC3214B4D5A6EF /* GeneralSettingsTab.swift */,
 				9B746A9D7A71825194C3BB6F /* SettingsView.swift */,
 				3DB32B69196429BC65E07FC2 /* SpeedSettingsTab.swift */,
+				8F6E1BEF3A4E1E2D4EBAC937 /* ProxySettingsTab.swift */,
 			);
 			path = Settings;
 			sourceTree = "<group>";
@@ -495,8 +501,6 @@
 			dependencies = (
 			);
 			name = Veloria;
-			packageProductDependencies = (
-			);
 			productName = Veloria;
 			productReference = F0CAA669BD7798436D66D9A3 /* Veloria.app */;
 			productType = "com.apple.product-type.application";
@@ -513,8 +517,6 @@
 				6B1DCBF3BA41A2CE30EA40B6 /* PBXTargetDependency */,
 			);
 			name = VeloriaTests;
-			packageProductDependencies = (
-			);
 			productName = VeloriaTests;
 			productReference = 988C80A2085722C084DCA8FE /* VeloriaTests.xctest */;
 			productType = "com.apple.product-type.bundle.unit-test";
@@ -650,6 +652,8 @@
 				82B27E2198FC24360DD13BF3 /* TimeSeriesBuffer.swift in Sources */,
 				941F719A44FE5DBF1CF3E51C /* URLMetadataService.swift in Sources */,
 				5A0A22B31303BBBAF8D43856 /* VeloriaApp.swift in Sources */,
+				B7D207CC02723574AA1BC66B /* ProxyConfig.swift in Sources */,
+				0FDE3D3E5F26495913319BC7 /* ProxySettingsTab.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};

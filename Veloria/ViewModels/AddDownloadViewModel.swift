@@ -11,6 +11,9 @@ final class AddDownloadViewModel {
     var connectionCount: Int
     var showAdvancedOptions = false
     var customHeadersText = ""
+    var proxyConfigs: [ProxyConfig] = []
+    var globalProxyID: UUID?
+    var selectedProxyID: UUID?
 
     private(set) var isValidURL = false
     private(set) var isFetchingMetadata = false
@@ -26,6 +29,9 @@ final class AddDownloadViewModel {
         if let settings {
             self.saveDirectory = settings.defaultSaveDirectory
             self.connectionCount = settings.defaultConnectionCount
+            self.proxyConfigs = settings.proxyConfigs
+            self.globalProxyID = settings.globalProxyID
+            self.selectedProxyID = settings.globalProxyID
         } else {
             let downloads = FileManager.default.urls(
                 for: .downloadsDirectory, in: .userDomainMask

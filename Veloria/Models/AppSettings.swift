@@ -42,8 +42,11 @@ final class AppSettings {
     /// aria2 RPC port.
     var rpcPort: Int
 
-    /// HTTP/SOCKS proxy URL (empty = no proxy).
-    var proxyURL: String?
+    /// Configured proxy profiles.
+    var proxyConfigs: [ProxyConfig]
+
+    /// ID of the currently selected global proxy.
+    var globalProxyID: UUID?
 
     /// User-Agent string for downloads.
     var userAgent: String
@@ -64,6 +67,8 @@ final class AppSettings {
         self.maxUploadSpeed = 0
         self.rpcPort = 6800
         self.userAgent = "Veloria/1.0"
+        self.proxyConfigs = []
+        self.globalProxyID = nil
     }
 
     /// Fetch or create the singleton settings instance.

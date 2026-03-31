@@ -35,7 +35,9 @@ final class DownloadCommandService {
         fileName: String,
         saveDirectory: String,
         connectionCount: Int = 8,
-        customHeaders: [String: String]? = nil
+        customHeaders: [String: String]? = nil,
+        proxyURL: String? = nil,
+        proxyAlias: String? = nil
     ) async throws -> TaskRuntimeState {
         var options: [String: String] = [
             "dir": saveDirectory,
@@ -51,6 +53,10 @@ final class DownloadCommandService {
             }
         }
 
+        if let proxyURL, !proxyURL.isEmpty {
+            options["all-proxy"] = proxyURL
+        }
+
         let gid = try await rpcClient.addUri(urls: [url], options: options)
 
         let settingsRetries = (try? repository.currentSettings())?.autoRetryCount ?? 3
@@ -62,7 +68,9 @@ final class DownloadCommandService {
             maxRetries: settingsRetries,
             customHeaders: customHeaders.flatMap {
                 try? String(data: JSONEncoder().encode($0), encoding: .utf8)
-            }
+            },
+            activeProxyAlias: proxyAlias,
+            activeProxyURL: proxyURL
         )
         item.aria2Gid = gid
         item.status = .downloading
@@ -141,14 +149,19 @@ final class DownloadCommandService {
         guard task.status == .failed, task.retryCount < limit else { return }
 
         task.retryCount += 1
+        var options: [String: String] = [
+            "dir": task.saveDirectory,
+            "out": task.fileName,
+            "split": String(task.connectionCount),
+            "max-connection-per-server": String(task.connectionCount),
+        ]
+        if let proxy = task.activeProxyURL, !proxy.isEmpty {
+            options["all-proxy"] = proxy
+        }
+
         let gid = try await rpcClient.addUri(
             urls: [task.url],
-            options: [
-                "dir": task.saveDirectory,
-                "out": task.fileName,
-                "split": String(task.connectionCount),
-                "max-connection-per-server": String(task.connectionCount),
-            ]
+            options: options
         )
         task.aria2Gid = gid
         task.status = .downloading

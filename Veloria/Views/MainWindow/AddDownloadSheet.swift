@@ -11,7 +11,9 @@ struct AddDownloadSheet: View {
         _ fileName: String,
         _ saveDirectory: String,
         _ connections: Int,
-        _ headers: [String: String]?
+        _ headers: [String: String]?,
+        _ proxyURL: String?,
+        _ proxyAlias: String?
     ) -> Void
 
     var body: some View {
@@ -43,7 +45,9 @@ private struct SheetBody: View {
         _ fileName: String,
         _ saveDirectory: String,
         _ connections: Int,
-        _ headers: [String: String]?
+        _ headers: [String: String]?,
+        _ proxyURL: String?,
+        _ proxyAlias: String?
     ) -> Void
 
     var body: some View {
@@ -162,6 +166,23 @@ private struct SheetBody: View {
             }
 
             Section {
+                HStack {
+                    Text(String(localized: "代理设置"))
+                        .foregroundStyle(.secondary)
+                    Spacer()
+                    Picker("", selection: $vm.selectedProxyID) {
+                        Text(String(localized: "不使用代理")).tag(UUID?.none)
+                        Divider()
+                        ForEach(vm.proxyConfigs) { proxy in
+                            let text = proxy.id == vm.globalProxyID ? "\(proxy.alias) (全局)" : proxy.alias
+                            Text(text).tag(UUID?.some(proxy.id))
+                        }
+                    }
+                    .frame(width: 160)
+                }
+            }
+
+            Section {
                 DisclosureGroup(
                     String(localized: "高级选项"),
                     isExpanded: $vm.showAdvancedOptions
@@ -213,7 +234,9 @@ private struct SheetBody: View {
                     vm.fileName,
                     vm.saveDirectory,
                     vm.connectionCount,
-                    vm.parsedHeaders()
+                    vm.parsedHeaders(),
+                    vm.proxyConfigs.first(where: { $0.id == vm.selectedProxyID })?.url,
+                    vm.proxyConfigs.first(where: { $0.id == vm.selectedProxyID })?.alias
                 )
                 dismiss()
             }

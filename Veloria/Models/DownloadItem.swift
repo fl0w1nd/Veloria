@@ -62,6 +62,12 @@ final class DownloadItem {
     /// ID of the EngineProfile this task belongs to (for multi-instance support).
     var engineProfileID: UUID?
 
+    /// The alias of the proxy used for this task (if any).
+    var activeProxyAlias: String?
+
+    /// The actual proxy URL used for this task.
+    var activeProxyURL: String?
+
     var status: DownloadStatus {
         get { DownloadStatus(rawValue: statusRawValue) ?? .pending }
         set { statusRawValue = newValue.rawValue }
@@ -80,7 +86,9 @@ final class DownloadItem {
         connectionCount: Int = 8,
         maxRetries: Int = 3,
         mimeType: String? = nil,
-        customHeaders: String? = nil
+        customHeaders: String? = nil,
+        activeProxyAlias: String? = nil,
+        activeProxyURL: String? = nil
     ) {
         self.id = UUID()
         self.url = url
@@ -96,6 +104,8 @@ final class DownloadItem {
         self.createdAt = Date()
         self.mimeType = mimeType
         self.customHeaders = customHeaders
+        self.activeProxyAlias = activeProxyAlias
+        self.activeProxyURL = activeProxyURL
         self.domain = Self.extractDomain(from: url)
     }
 

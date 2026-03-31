@@ -372,8 +372,10 @@ final class EngineSessionCoordinator {
             "max-overall-upload-limit": String(settings.maxUploadSpeed),
             "max-concurrent-downloads": String(settings.maxConcurrentDownloads),
         ]
-        if let proxy = settings.proxyURL, !proxy.isEmpty {
-            options["all-proxy"] = proxy
+        if let globalID = settings.globalProxyID,
+           let proxy = settings.proxyConfigs.first(where: { $0.id == globalID }),
+           !proxy.url.isEmpty {
+            options["all-proxy"] = proxy.url
         }
         try? await rpcClient.changeGlobalOption(options)
         debugLog("Applied runtime settings to aria2")

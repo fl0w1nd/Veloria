@@ -322,6 +322,15 @@ struct TaskDetailFlowView: View {
             )
         }
 
+        if let proxyAlias = viewModel.selectedTaskProxyAlias {
+            MetadataRow(
+                label: String(localized: "代理"),
+                value: proxyAlias,
+                icon: "network.badge.shield.half.filled",
+                valueColor: .primary
+            )
+        }
+
         if let hash = s.infoHash, !hash.isEmpty {
             MetadataRow(
                 label: String(localized: "Hash"),

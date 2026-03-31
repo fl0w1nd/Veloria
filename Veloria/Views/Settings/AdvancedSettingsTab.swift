@@ -36,23 +36,6 @@ struct AdvancedSettingsTab: View {
                 }
 
                 Section(String(localized: "网络")) {
-                    HStack {
-                        Text(String(localized: "代理服务器"))
-                        Spacer()
-                        TextField(
-                            String(localized: "无"),
-                            text: proxyBinding(settings)
-                        )
-                        .textFieldStyle(.roundedBorder)
-                        .frame(width: 220)
-                        .onSubmit {
-                            Task {
-                                await coordinator.applySettingsChange([
-                                    "all-proxy": settings.proxyURL ?? ""
-                                ])
-                            }
-                        }
-                    }
 
                     HStack {
                         Text("User-Agent")
@@ -98,15 +81,7 @@ struct AdvancedSettingsTab: View {
         settings.maxDownloadSpeed = defaults.maxDownloadSpeed
         settings.maxUploadSpeed = defaults.maxUploadSpeed
         settings.rpcPort = defaults.rpcPort
-        settings.proxyURL = nil
         settings.userAgent = defaults.userAgent
-    }
-
-    private func proxyBinding(_ settings: AppSettings) -> Binding<String> {
-        Binding(
-            get: { settings.proxyURL ?? "" },
-            set: { settings.proxyURL = $0.isEmpty ? nil : $0 }
-        )
     }
 
     private func bindable<T>(_ settings: AppSettings, _ keyPath: ReferenceWritableKeyPath<AppSettings, T>) -> Binding<T> {

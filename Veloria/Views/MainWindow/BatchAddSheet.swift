@@ -7,8 +7,11 @@ struct BatchAddSheet: View {
     @State private var urlText = ""
     @State private var saveDirectory: String = ""
     @State private var connectionCount = 8
+    @State private var proxyConfigs: [ProxyConfig] = []
+    @State private var globalProxyID: UUID?
+    @State private var selectedProxyID: UUID?
 
-    var onBatchDownload: (_ urls: [String], _ saveDirectory: String, _ connections: Int) -> Void
+    var onBatchDownload: (_ urls: [String], _ saveDirectory: String, _ connections: Int, _ proxyURL: String?, _ proxyAlias: String?) -> Void
 
     private var validURLs: [String] {
         urlText
@@ -33,6 +36,9 @@ struct BatchAddSheet: View {
         if let settings = try? AppSettings.current(in: modelContext) {
             saveDirectory = settings.defaultSaveDirectory
             connectionCount = settings.defaultConnectionCount
+            proxyConfigs = settings.proxyConfigs
+            globalProxyID = settings.globalProxyID
+            selectedProxyID = settings.globalProxyID
         } else {
             saveDirectory = FileManager.default.urls(
                 for: .downloadsDirectory, in: .userDomainMask
@@ -122,6 +128,20 @@ struct BatchAddSheet: View {
                 }
                 .frame(width: 80)
             }
+
+            HStack {
+                Text(String(localized: "网络代理"))
+                Spacer()
+                Picker("", selection: $selectedProxyID) {
+                    Text(String(localized: "不使用代理")).tag(UUID?.none)
+                    Divider()
+                    ForEach(proxyConfigs) { proxy in
+                        let text = proxy.id == globalProxyID ? "\(proxy.alias) (全局)" : proxy.alias
+                        Text(text).tag(UUID?.some(proxy.id))
+                    }
+                }
+                .frame(width: 160)
+            }
         }
         .padding()
     }
@@ -149,7 +169,8 @@ struct BatchAddSheet: View {
             .keyboardShortcut(.escape, modifiers: [])
 
             Button(String(localized: "添加 \(validURLs.count) 个下载")) {
-                onBatchDownload(validURLs, saveDirectory, connectionCount)
+                let selectedProxy = proxyConfigs.first(where: { $0.id == selectedProxyID })
+                onBatchDownload(validURLs, saveDirectory, connectionCount, selectedProxy?.url, selectedProxy?.alias)
                 dismiss()
             }
             .keyboardShortcut(.return, modifiers: [])

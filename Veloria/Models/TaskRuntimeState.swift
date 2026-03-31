@@ -25,6 +25,8 @@ struct TaskRuntimeState: Identifiable, Sendable {
     var domain: String?
     var customHeaders: String?
     var engineProfileID: UUID?
+    var activeProxyAlias: String?
+    var activeProxyURL: String?
 
     var progress: Double {
         guard let total = totalBytes, total > 0 else { return 0 }
@@ -61,5 +63,7 @@ extension TaskRuntimeState {
         self.domain = item.domain
         self.customHeaders = item.customHeaders
         self.engineProfileID = item.engineProfileID
+        self.activeProxyAlias = item.activeProxyAlias
+        self.activeProxyURL = item.activeProxyURL
     }
 }

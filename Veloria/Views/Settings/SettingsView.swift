@@ -25,6 +25,11 @@ struct SettingsView: View {
                     Label(String(localized: "高级"), systemImage: "wrench.and.screwdriver")
                 }
 
+            ProxySettingsTab()
+                .tabItem {
+                    Label(String(localized: "代理"), systemImage: "network.badge.shield.half.filled")
+                }
+
             AboutSettingsTab()
                 .tabItem {
                     Label(String(localized: "关于"), systemImage: "info.circle")

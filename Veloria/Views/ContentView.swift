@@ -82,20 +82,22 @@ struct ContentView: View {
         )
         .frame(minWidth: 800, minHeight: 500)
         .sheet(isPresented: $showAddDownload) {
-            AddDownloadSheet { url, fileName, saveDir, connections, headers in
+            AddDownloadSheet { url, fileName, saveDir, connections, headers, proxyURL, proxyAlias in
                 Task {
                     await addDownload(
                         url: url,
                         fileName: fileName,
                         saveDirectory: saveDir,
                         connections: connections,
-                        headers: headers
+                        headers: headers,
+                        proxyURL: proxyURL,
+                        proxyAlias: proxyAlias
                     )
                 }
             }
         }
         .sheet(isPresented: $showBatchAdd) {
-            BatchAddSheet { urls, saveDir, connections in
+            BatchAddSheet { urls, saveDir, connections, proxyURL, proxyAlias in
                 Task {
                     for url in urls {
                         let fileName = URLMetadataService.extractFileName(from: url)
@@ -104,7 +106,9 @@ struct ContentView: View {
                             fileName: fileName,
                             saveDirectory: saveDir,
                             connections: connections,
-                            headers: nil
+                            headers: nil,
+                            proxyURL: proxyURL,
+                            proxyAlias: proxyAlias
                         )
                     }
                 }
@@ -159,7 +163,9 @@ struct ContentView: View {
         fileName: String,
         saveDirectory: String,
         connections: Int,
-        headers: [String: String]?
+        headers: [String: String]?,
+        proxyURL: String? = nil,
+        proxyAlias: String? = nil
     ) async {
         guard runtimeStore.isConnected else {
             errorMessage = String(localized: "aria2 未连接，无法添加下载。请检查连接后重试。")
@@ -171,7 +177,9 @@ struct ContentView: View {
                 fileName: fileName,
                 saveDirectory: saveDirectory,
                 connectionCount: connections,
-                customHeaders: headers
+                customHeaders: headers,
+                proxyURL: proxyURL,
+                proxyAlias: proxyAlias
             )
         } catch {
             errorMessage = error.localizedDescription

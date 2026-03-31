@@ -41,7 +41,12 @@ struct VeloriaApp: App {
                 maxConnectionPerServer: settings?.defaultConnectionCount ?? 16,
                 maxDownloadSpeed: settings?.maxDownloadSpeed ?? 0,
                 maxUploadSpeed: settings?.maxUploadSpeed ?? 0,
-                proxy: settings?.proxyURL,
+                proxy: {
+                    if let id = settings?.globalProxyID, let proxy = settings?.proxyConfigs.first(where: { $0.id == id }) {
+                        return proxy.url
+                    }
+                    return nil
+                }(),
                 userAgent: settings?.userAgent ?? "Veloria/1.0",
                 sessionFilePath: Self.aria2SessionPath()
             )
