@@ -26,6 +26,10 @@ final class DownloadCommandService {
         self.repository = repository
     }
 
+    var hasActiveDownloads: Bool {
+        !runtimeStore.activeTasks.isEmpty
+    }
+
     // MARK: - Add
 
     /// Add a new download via aria2 and register it in runtime + persistence.
@@ -196,6 +200,11 @@ final class DownloadCommandService {
         for task in pausedTasks {
             try? await resumeDownload(id: task.id)
         }
+    }
+
+    /// Pause active transfers before application termination.
+    func prepareForTermination() async {
+        await pauseAll()
     }
 
     // MARK: - Helpers

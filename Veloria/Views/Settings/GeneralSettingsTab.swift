@@ -34,6 +34,24 @@ struct GeneralSettingsTab: View {
                             setLaunchAtLogin(launchAtLoginEnabled)
                             settings.launchAtLogin = launchAtLoginEnabled
                         }
+
+                    Toggle(
+                        String(localized: "在 Dock 中显示应用图标"),
+                        isOn: bindable(settings, \.showDockIcon)
+                    )
+                    .onChange(of: settings.showDockIcon) { _, newValue in
+                        NotificationCenter.default.post(
+                            name: .dockIconVisibilityChanged,
+                            object: nil,
+                            userInfo: ["isVisible": newValue]
+                        )
+                    }
+
+                    if !settings.showDockIcon {
+                        Text(String(localized: "关闭 Dock 图标会在下次关闭主窗口后生效。"))
+                            .font(.caption)
+                            .foregroundStyle(.secondary)
+                    }
                 }
 
                 Section(String(localized: "通知")) {

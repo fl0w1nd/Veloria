@@ -5,6 +5,7 @@ import SwiftUI
 /// Reads from `DownloadRuntimeStore` instead of SwiftData `@Query`.
 struct MenuBarView: View {
     @Environment(DownloadRuntimeStore.self) private var runtimeStore
+    let appLifecycleController: AppLifecycleController
 
     private var activeItems: [TaskRuntimeState] {
         runtimeStore.menuBarTasks
@@ -42,7 +43,7 @@ struct MenuBarView: View {
 
             HStack {
                 Button(String(localized: "打开 Veloria")) {
-                    NSApp.activate()
+                    appLifecycleController.showMainWindow()
                 }
                 .buttonStyle(.plain)
                 .foregroundStyle(.primary)

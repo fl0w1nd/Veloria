@@ -10,46 +10,49 @@ final class AppSettings {
     var defaultSaveDirectory: String
 
     /// Whether the app should launch at system login.
-    var launchAtLogin: Bool
+    var launchAtLogin: Bool = false
+
+    /// Whether the app should appear in the Dock.
+    var showDockIcon: Bool = true
 
     /// Show macOS notification when a download completes.
-    var showNotificationOnComplete: Bool
+    var showNotificationOnComplete: Bool = true
 
     /// Play sound when download completes.
-    var playSoundOnComplete: Bool
+    var playSoundOnComplete: Bool = true
 
     // MARK: - Downloads
 
     /// Maximum number of concurrent downloads (aria2 --max-concurrent-downloads).
-    var maxConcurrentDownloads: Int
+    var maxConcurrentDownloads: Int = 5
 
     /// Default number of connections per download (aria2 --split).
-    var defaultConnectionCount: Int
+    var defaultConnectionCount: Int = 8
 
     /// Number of automatic retry attempts on failure.
-    var autoRetryCount: Int
+    var autoRetryCount: Int = 3
 
     // MARK: - Speed
 
     /// Global max download speed in bytes/sec. 0 = unlimited.
-    var maxDownloadSpeed: Int64
+    var maxDownloadSpeed: Int64 = 0
 
     /// Global max upload speed in bytes/sec. 0 = unlimited.
-    var maxUploadSpeed: Int64
+    var maxUploadSpeed: Int64 = 0
 
     // MARK: - Advanced / aria2
 
     /// aria2 RPC port.
-    var rpcPort: Int
+    var rpcPort: Int = 6800
 
     /// Configured proxy profiles.
-    var proxyConfigs: [ProxyConfig]
+    var proxyConfigs: [ProxyConfig] = []
 
     /// ID of the currently selected global proxy.
-    var globalProxyID: UUID?
+    var globalProxyID: UUID? = nil
 
     /// User-Agent string for downloads.
-    var userAgent: String
+    var userAgent: String = "Veloria/1.0"
 
     init() {
         let downloads = FileManager.default.urls(
@@ -57,18 +60,6 @@ final class AppSettings {
         ).first?.path() ?? NSHomeDirectory() + "/Downloads"
 
         self.defaultSaveDirectory = downloads
-        self.launchAtLogin = false
-        self.showNotificationOnComplete = true
-        self.playSoundOnComplete = true
-        self.maxConcurrentDownloads = 5
-        self.defaultConnectionCount = 8
-        self.autoRetryCount = 3
-        self.maxDownloadSpeed = 0
-        self.maxUploadSpeed = 0
-        self.rpcPort = 6800
-        self.userAgent = "Veloria/1.0"
-        self.proxyConfigs = []
-        self.globalProxyID = nil
     }
 
     /// Fetch or create the singleton settings instance.

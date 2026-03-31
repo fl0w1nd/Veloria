@@ -25,6 +25,7 @@ struct AppSettingsTests {
         #expect(settings.maxDownloadSpeed == 0)
         #expect(settings.maxUploadSpeed == 0)
         #expect(!settings.launchAtLogin)
+        #expect(settings.showDockIcon)
         #expect(settings.showNotificationOnComplete)
         #expect(!settings.defaultSaveDirectory.isEmpty)
         #expect(settings.rpcPort == 6800)
@@ -33,11 +34,14 @@ struct AppSettingsTests {
     @Test("can persist and retrieve settings")
     func persistence() throws {
         let settings = AppSettings()
+        let proxy = ProxyConfig(alias: "Test Proxy", url: "http://127.0.0.1:7890")
         settings.maxConcurrentDownloads = 3
         settings.defaultConnectionCount = 16
         settings.maxDownloadSpeed = 1_048_576
         settings.launchAtLogin = true
-        settings.proxyURL = "http://127.0.0.1:7890"
+        settings.showDockIcon = false
+        settings.proxyConfigs = [proxy]
+        settings.globalProxyID = proxy.id
 
         context.insert(settings)
         try context.save()
@@ -51,7 +55,9 @@ struct AppSettingsTests {
         #expect(s.defaultConnectionCount == 16)
         #expect(s.maxDownloadSpeed == 1_048_576)
         #expect(s.launchAtLogin)
-        #expect(s.proxyURL == "http://127.0.0.1:7890")
+        #expect(!s.showDockIcon)
+        #expect(s.globalProxyID == proxy.id)
+        #expect(s.proxyConfigs.first?.url == "http://127.0.0.1:7890")
     }
 
     @Test("singleton getter creates settings if none exist")

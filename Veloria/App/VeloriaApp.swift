@@ -4,6 +4,9 @@ import SwiftData
 
 @main
 struct VeloriaApp: App {
+    @NSApplicationDelegateAdaptor(AppLifecycleController.self)
+    private var appLifecycleController
+
     private let modelContainer: ModelContainer
 
     // New layered architecture:
@@ -92,21 +95,19 @@ struct VeloriaApp: App {
     }
 
     var body: some Scene {
-        WindowGroup {
+        Window(String(localized: "Veloria"), id: "main-window") {
             ContentView()
+                .background(
+                    MainWindowAccessor { window in
+                        appLifecycleController.registerMainWindow(window)
+                    }
+                )
                 .environment(runtimeStore)
                 .environment(coordinator)
                 .environment(commandService)
                 .environment(flowViewModel)
                 .task {
                     await bootstrapServices()
-                }
-                .onReceive(
-                    NotificationCenter.default.publisher(
-                        for: NSApplication.willTerminateNotification
-                    )
-                ) { _ in
-                    Task { await coordinator.stop() }
                 }
         }
         .modelContainer(modelContainer)
@@ -147,7 +148,7 @@ struct VeloriaApp: App {
         }
 
         MenuBarExtra {
-            MenuBarView()
+            MenuBarView(appLifecycleController: appLifecycleController)
                 .environment(runtimeStore)
         } label: {
             Label {
@@ -170,6 +171,11 @@ struct VeloriaApp: App {
 
     @MainActor
     private func bootstrapServices() async {
+        appLifecycleController.configure(
+            runtimeStore: runtimeStore,
+            coordinator: coordinator,
+            commandService: commandService
+        )
         NotificationService.requestPermission()
         try? coordinator.repository.seedDefaultCategories()
         await coordinator.start()
@@ -197,4 +203,5 @@ extension Notification.Name {
     static let addURLRequested = Notification.Name("com.veloria.addURLRequested")
     static let batchAddRequested = Notification.Name("com.veloria.batchAddRequested")
     static let toggleFlowPanel = Notification.Name("com.veloria.toggleFlowPanel")
+    static let dockIconVisibilityChanged = Notification.Name("com.veloria.dockIconVisibilityChanged")
 }

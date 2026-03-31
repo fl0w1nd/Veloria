@@ -73,6 +73,7 @@ struct AdvancedSettingsTab: View {
         let defaults = AppSettings()
         settings.defaultSaveDirectory = defaults.defaultSaveDirectory
         settings.launchAtLogin = defaults.launchAtLogin
+        settings.showDockIcon = defaults.showDockIcon
         settings.showNotificationOnComplete = defaults.showNotificationOnComplete
         settings.playSoundOnComplete = defaults.playSoundOnComplete
         settings.maxConcurrentDownloads = defaults.maxConcurrentDownloads
@@ -82,6 +83,11 @@ struct AdvancedSettingsTab: View {
         settings.maxUploadSpeed = defaults.maxUploadSpeed
         settings.rpcPort = defaults.rpcPort
         settings.userAgent = defaults.userAgent
+        NotificationCenter.default.post(
+            name: .dockIconVisibilityChanged,
+            object: nil,
+            userInfo: ["isVisible": defaults.showDockIcon]
+        )
     }
 
     private func bindable<T>(_ settings: AppSettings, _ keyPath: ReferenceWritableKeyPath<AppSettings, T>) -> Binding<T> {
