@@ -105,6 +105,7 @@ private struct SidebarRow: View {
     let tint: Color
     let tag: SidebarFilter
     let isSelected: Bool
+    @State private var animationTrigger = 0
 
     var body: some View {
         Label {
@@ -122,8 +123,12 @@ private struct SidebarRow: View {
             Image(systemName: icon)
                 .foregroundStyle(tint)
                 .symbolRenderingMode(.hierarchical)
-                .symbolEffect(.bounce, options: .nonRepeating, value: isSelected)
+                .symbolEffect(.bounce, options: .nonRepeating, value: animationTrigger)
         }
         .tag(tag)
+        .onChange(of: isSelected) { _, newValue in
+            guard newValue else { return }
+            animationTrigger += 1
+        }
     }
 }
