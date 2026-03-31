@@ -55,7 +55,7 @@ struct DownloadListView: View {
             }
         }
         .toolbar { toolbarContent }
-        .onDeleteCommand { requestDelete(filteredItems.filter { selectedItems.contains($0.id) }) }
+        .onDeleteCommand { requestDelete(visibleSelectedItems) }
         .onKeyPress(.space) {
             togglePauseSelected()
             return .handled
@@ -261,7 +261,7 @@ struct DownloadListView: View {
     // MARK: - Keyboard Actions
 
     private func togglePauseSelected() {
-        let items = filteredItems.filter { selectedItems.contains($0.id) }
+        let items = visibleSelectedItems
         Task {
             for item in items {
                 do {
@@ -281,7 +281,7 @@ struct DownloadListView: View {
     }
 
     private func openSelected() {
-        let items = filteredItems.filter { selectedItems.contains($0.id) }
+        let items = visibleSelectedItems
         for item in items where item.status == .completed {
             let path = (item.saveDirectory as NSString).appendingPathComponent(item.fileName)
             NSWorkspace.shared.open(URL(fileURLWithPath: path))
@@ -305,6 +305,36 @@ struct DownloadListView: View {
 
     // MARK: - Toolbar
 
+    /// Selected items that are currently visible in the filtered list.
+    private var visibleSelectedItems: [DownloadItem] {
+        filteredItems.filter { selectedItems.contains($0.id) }
+    }
+
+    /// Whether the pause/resume buttons should target visible selected items.
+    private var hasVisibleSelection: Bool { !visibleSelectedItems.isEmpty }
+
+    /// Selected items that can be paused (downloading / pending / queued).
+    private var pausableSelected: [DownloadItem] {
+        visibleSelectedItems.filter {
+            $0.status == .downloading || $0.status == .pending || $0.status == .queued
+        }
+    }
+
+    /// Selected items that can be resumed (paused).
+    private var resumableSelected: [DownloadItem] {
+        visibleSelectedItems.filter { $0.status == .paused }
+    }
+
+    /// Whether any download in the list is currently active (for global mode).
+    private var hasActiveDownloads: Bool {
+        allItems.contains { $0.status == .downloading || $0.status == .pending || $0.status == .queued }
+    }
+
+    /// Whether any download in the list is currently paused (for global mode).
+    private var hasPausedDownloads: Bool {
+        allItems.contains { $0.status == .paused }
+    }
+
     @ToolbarContentBuilder
     private var toolbarContent: some ToolbarContent {
         ToolbarItemGroup(placement: .primaryAction) {
@@ -322,27 +352,79 @@ struct DownloadListView: View {
             }
             .help(String(localized: "批量添加下载"))
 
+            // Smart pause button: selection-aware
             Button {
-                Task { await downloadService.pauseAll() }
+                if hasVisibleSelection {
+                    Task { await pauseSelected() }
+                } else {
+                    Task { await downloadService.pauseAll() }
+                }
             } label: {
-                Label(String(localized: "全部暂停"), systemImage: "pause.fill")
+                Label(
+                    hasVisibleSelection
+                        ? String(localized: "暂停选中")
+                        : String(localized: "全部暂停"),
+                    systemImage: "pause.fill"
+                )
             }
-            .help(String(localized: "全部暂停"))
+            .help(
+                hasVisibleSelection
+                    ? String(localized: "暂停选中项")
+                    : String(localized: "暂停所有下载")
+            )
+            .disabled(hasVisibleSelection ? pausableSelected.isEmpty : !hasActiveDownloads)
+
+            // Smart resume button: selection-aware
+            Button {
+                if hasVisibleSelection {
+                    Task { await resumeSelected() }
+                } else {
+                    Task { await downloadService.resumeAll() }
+                }
+            } label: {
+                Label(
+                    hasVisibleSelection
+                        ? String(localized: "继续选中")
+                        : String(localized: "全部继续"),
+                    systemImage: "play.fill"
+                )
+            }
+            .help(
+                hasVisibleSelection
+                    ? String(localized: "继续选中项")
+                    : String(localized: "继续所有暂停的下载")
+            )
+            .disabled(hasVisibleSelection ? resumableSelected.isEmpty : !hasPausedDownloads)
 
             Button {
-                Task { await downloadService.resumeAll() }
-            } label: {
-                Label(String(localized: "全部继续"), systemImage: "play.fill")
-            }
-            .help(String(localized: "全部继续"))
-
-            Button {
-                requestDelete(filteredItems.filter { selectedItems.contains($0.id) })
+                requestDelete(visibleSelectedItems)
             } label: {
                 Label(String(localized: "删除选中"), systemImage: "trash")
             }
             .help(String(localized: "删除选中项"))
-            .disabled(selectedItems.isEmpty)
+            .disabled(visibleSelectedItems.isEmpty)
+        }
+    }
+
+    // MARK: - Selection-scoped Actions
+
+    private func pauseSelected() async {
+        for item in pausableSelected {
+            do {
+                try await downloadService.pauseDownload(item)
+            } catch {
+                errorMessage = error.localizedDescription
+            }
+        }
+    }
+
+    private func resumeSelected() async {
+        for item in resumableSelected {
+            do {
+                try await downloadService.resumeDownload(item)
+            } catch {
+                errorMessage = error.localizedDescription
+            }
         }
     }
 }
