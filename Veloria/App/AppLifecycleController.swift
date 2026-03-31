@@ -21,10 +21,6 @@ final class AppLifecycleController: NSObject, NSApplicationDelegate, NSWindowDel
         )
     }
 
-    deinit {
-        NotificationCenter.default.removeObserver(self)
-    }
-
     func configure(
         runtimeStore: DownloadRuntimeStore,
         coordinator: EngineSessionCoordinator,
@@ -95,9 +91,7 @@ final class AppLifecycleController: NSObject, NSApplicationDelegate, NSWindowDel
         let alert = NSAlert()
         alert.alertStyle = .warning
         alert.messageText = String(localized: "仍有任务正在下载")
-        alert.informativeText = String(
-            localized: "退出 Veloria 前会先暂停正在下载的任务，以避免下载文件损坏。确定要退出吗？"
-        )
+        alert.informativeText = String(localized: "退出前会暂停所有下载任务，以避免文件损坏。")
         alert.addButton(withTitle: String(localized: "退出并暂停"))
         alert.addButton(withTitle: String(localized: "取消"))
 
@@ -154,6 +148,7 @@ final class AppLifecycleController: NSObject, NSApplicationDelegate, NSWindowDel
             NSApp.setActivationPolicy(isVisible ? .regular : .accessory)
         }
     }
+
 }
 
 struct MainWindowAccessor: NSViewRepresentable {

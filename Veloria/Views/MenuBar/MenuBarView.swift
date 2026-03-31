@@ -7,37 +7,42 @@ struct MenuBarView: View {
     @Environment(DownloadRuntimeStore.self) private var runtimeStore
     let appLifecycleController: AppLifecycleController
 
+    private let contentMinHeight: CGFloat = 96
+
     private var activeItems: [TaskRuntimeState] {
         runtimeStore.menuBarTasks
     }
 
     var body: some View {
         VStack(spacing: 0) {
-            if activeItems.isEmpty {
-                VStack(spacing: 8) {
-                    Image(systemName: "checkmark.circle")
-                        .font(.title)
-                        .foregroundStyle(.green)
-                    Text(String(localized: "暂无进行中的下载"))
-                        .foregroundStyle(.secondary)
-                        .font(.callout)
-                }
-                .padding(.vertical, 24)
-                .padding(.horizontal)
-            } else {
-                ScrollView {
-                    LazyVStack(spacing: 0) {
-                        ForEach(activeItems) { task in
-                            menuBarRow(for: task)
-                            if task.id != activeItems.last?.id {
-                                Divider()
-                                    .padding(.horizontal, 12)
+            Group {
+                if activeItems.isEmpty {
+                    VStack(spacing: 8) {
+                        Image(systemName: "checkmark.circle")
+                            .font(.title)
+                            .foregroundStyle(.green)
+                        Text(String(localized: "暂无进行中的下载"))
+                            .foregroundStyle(.secondary)
+                            .font(.callout)
+                    }
+                    .padding(.vertical, 24)
+                    .padding(.horizontal)
+                } else {
+                    ScrollView {
+                        LazyVStack(spacing: 0) {
+                            ForEach(activeItems) { task in
+                                menuBarRow(for: task)
+                                if task.id != activeItems.last?.id {
+                                    Divider()
+                                        .padding(.horizontal, 12)
+                                }
                             }
                         }
                     }
+                    .frame(maxHeight: 300)
                 }
-                .frame(maxHeight: 300)
             }
+            .frame(maxWidth: .infinity, minHeight: contentMinHeight, alignment: .top)
 
             Divider()
 
