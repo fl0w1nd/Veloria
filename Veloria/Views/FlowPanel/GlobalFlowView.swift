@@ -4,6 +4,7 @@ import SwiftUI
 /// with stat cards and session summary on the right.
 struct GlobalFlowView: View {
     @Environment(DownloadFlowViewModel.self) private var viewModel
+    @Environment(EngineSessionCoordinator.self) private var coordinator
 
     private var dlSpeed: Int64 { viewModel.globalStat?.currentDownloadSpeed ?? 0 }
     private var ulSpeed: Int64 { viewModel.globalStat?.currentUploadSpeed ?? 0 }
@@ -18,13 +19,26 @@ struct GlobalFlowView: View {
                 Divider()
 
                 statsArea
+
+                if viewModel.globalTotalBytes > 0 {
+                    Divider()
+                    globalProgressArea
+                }
+
+                Divider()
+
+                sessionArea
+
+                Divider()
+
+                engineConfigArea
             }
             .padding(.horizontal, 16)
             .padding(.vertical, 12)
         }
     }
 
-    // MARK: - Chart Area (left)
+    // MARK: - Chart Area
 
     private var chartArea: some View {
         VStack(alignment: .leading, spacing: 6) {
@@ -104,70 +118,170 @@ struct GlobalFlowView: View {
         }
     }
 
-    // MARK: - Stats Area (right)
+    // MARK: - Stats Area
 
     private var statsArea: some View {
-        VStack(alignment: .leading, spacing: 8) {
-            LazyVGrid(
-                columns: [
-                    GridItem(.flexible(), spacing: 8),
-                    GridItem(.flexible(), spacing: 8),
-                ],
-                spacing: 8
-            ) {
-                StatCard(
-                    icon: "bolt.fill",
-                    color: .blue,
-                    value: "\(viewModel.globalStat?.activeCount ?? 0)",
-                    label: String(localized: "活跃"),
-                    isCompact: true
-                )
-                StatCard(
-                    icon: "clock.fill",
-                    color: .orange,
-                    value: "\(viewModel.globalStat?.waitingCount ?? 0)",
-                    label: String(localized: "等待"),
-                    isCompact: true
-                )
-                StatCard(
-                    icon: "checkmark.circle.fill",
-                    color: .green,
-                    value: "\(viewModel.globalStat?.stoppedCount ?? 0)",
-                    label: String(localized: "完成"),
-                    isCompact: true
-                )
-                StatCard(
-                    icon: "arrow.trianglehead.2.counterclockwise",
-                    color: .purple,
-                    value: "\(viewModel.globalStat?.totalStoppedCount ?? 0)",
-                    label: String(localized: "历史"),
-                    isCompact: true
-                )
+        LazyVGrid(
+            columns: [
+                GridItem(.flexible(), spacing: 8),
+                GridItem(.flexible(), spacing: 8),
+            ],
+            spacing: 8
+        ) {
+            StatCard(
+                icon: "bolt.fill",
+                color: .blue,
+                value: "\(viewModel.globalStat?.activeCount ?? 0)",
+                label: String(localized: "活跃"),
+                isCompact: true
+            )
+            StatCard(
+                icon: "clock.fill",
+                color: .orange,
+                value: "\(viewModel.globalStat?.waitingCount ?? 0)",
+                label: String(localized: "等待"),
+                isCompact: true
+            )
+            StatCard(
+                icon: "checkmark.circle.fill",
+                color: .green,
+                value: "\(viewModel.globalStat?.stoppedCount ?? 0)",
+                label: String(localized: "完成"),
+                isCompact: true
+            )
+            StatCard(
+                icon: "arrow.trianglehead.2.counterclockwise",
+                color: .purple,
+                value: "\(viewModel.globalStat?.totalStoppedCount ?? 0)",
+                label: String(localized: "历史"),
+                isCompact: true
+            )
+        }
+    }
+
+    // MARK: - Global Progress
+
+    private var globalProgressArea: some View {
+        VStack(alignment: .leading, spacing: 6) {
+            HStack {
+                Label(String(localized: "全局进度"), systemImage: "chart.bar.fill")
+                    .font(.caption)
+                    .foregroundStyle(.secondary)
+
+                Spacer()
+
+                Text(progressPercentage)
+                    .font(.caption)
+                    .fontWeight(.medium)
+                    .monospacedDigit()
+                    .foregroundStyle(.blue)
+                    .contentTransition(.numericText())
             }
 
-            Divider()
+            ProgressView(value: viewModel.globalProgress)
+                .tint(.blue)
 
-            VStack(alignment: .leading, spacing: 3) {
-                sessionRow(
-                    icon: "clock.arrow.circlepath",
-                    label: String(localized: "运行时长"),
-                    value: viewModel.sessionUptime
-                )
-                sessionRow(
-                    icon: "arrow.down.to.line",
-                    label: String(localized: "总下载"),
-                    value: ByteCountFormatter.formatted(viewModel.totalDownloadedSession)
-                )
-                if viewModel.totalUploadedSession > 0 {
-                    sessionRow(
-                        icon: "arrow.up.to.line",
-                        label: String(localized: "总上传"),
-                        value: ByteCountFormatter.formatted(viewModel.totalUploadedSession)
-                    )
-                }
+            HStack {
+                Text(ByteCountFormatter.formatted(viewModel.globalCompletedBytes))
+                    .font(.system(size: 9))
+                    .monospacedDigit()
+                    .foregroundStyle(.secondary)
+
+                Spacer()
+
+                Text(ByteCountFormatter.formatted(viewModel.globalTotalBytes))
+                    .font(.system(size: 9))
+                    .monospacedDigit()
+                    .foregroundStyle(.secondary)
             }
         }
     }
+
+    private var progressPercentage: String {
+        let pct = viewModel.globalProgress * 100
+        if pct >= 100 { return "100%" }
+        if pct < 0.1 { return "0%" }
+        return String(format: "%.1f%%", pct)
+    }
+
+    // MARK: - Session Area
+
+    private var sessionArea: some View {
+        VStack(alignment: .leading, spacing: 3) {
+            sessionRow(
+                icon: "clock.arrow.circlepath",
+                label: String(localized: "运行时长"),
+                value: viewModel.sessionUptime
+            )
+            sessionRow(
+                icon: "arrow.down.to.line",
+                label: String(localized: "总下载"),
+                value: ByteCountFormatter.formatted(viewModel.totalDownloadedSession)
+            )
+            if viewModel.totalUploadedSession > 0 {
+                sessionRow(
+                    icon: "arrow.up.to.line",
+                    label: String(localized: "总上传"),
+                    value: ByteCountFormatter.formatted(viewModel.totalUploadedSession)
+                )
+            }
+            if viewModel.totalConnections > 0 {
+                sessionRow(
+                    icon: "link",
+                    label: String(localized: "总连接数"),
+                    value: "\(viewModel.totalConnections)"
+                )
+            }
+            if viewModel.averageDownloadSpeed > 0 {
+                sessionRow(
+                    icon: "gauge.with.dots.needle.33percent",
+                    label: String(localized: "平均速度"),
+                    value: ByteCountFormatter.formattedSpeed(viewModel.averageDownloadSpeed)
+                )
+            }
+        }
+    }
+
+    // MARK: - Engine Config Area
+
+    private var engineConfigArea: some View {
+        VStack(alignment: .leading, spacing: 3) {
+            Label(String(localized: "引擎配置"), systemImage: "gearshape.fill")
+                .font(.caption)
+                .foregroundStyle(.secondary)
+                .padding(.bottom, 2)
+
+            if let settings = try? coordinator.repository.currentSettings() {
+                sessionRow(
+                    icon: "arrow.down.to.line.compact",
+                    label: String(localized: "并发下载"),
+                    value: "\(settings.maxConcurrentDownloads)"
+                )
+
+                sessionRow(
+                    icon: "speedometer",
+                    label: String(localized: "下载限速"),
+                    value: AppSettings.formatSpeed(settings.maxDownloadSpeed)
+                )
+
+                if settings.maxUploadSpeed > 0 || viewModel.peakUploadSpeed > 0 {
+                    sessionRow(
+                        icon: "speedometer",
+                        label: String(localized: "上传限速"),
+                        value: AppSettings.formatSpeed(settings.maxUploadSpeed)
+                    )
+                }
+
+                sessionRow(
+                    icon: "point.3.connected.trianglepath.dotted",
+                    label: String(localized: "单任务连接"),
+                    value: "\(settings.defaultConnectionCount)"
+                )
+            }
+        }
+    }
+
+    // MARK: - Helpers
 
     private func sessionRow(icon: String, label: String, value: String) -> some View {
         HStack(spacing: 4) {

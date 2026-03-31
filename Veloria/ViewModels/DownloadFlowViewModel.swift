@@ -108,6 +108,36 @@ final class DownloadFlowViewModel {
         return "\(elapsed / 3600)h \((elapsed % 3600) / 60)m"
     }
 
+    // MARK: - Global Aggregate Stats
+
+    /// Total connections across all active tasks.
+    var totalConnections: Int {
+        activeTasks.reduce(0) { $0 + $1.connectionCount }
+    }
+
+    /// Aggregate bytes completed across all active downloads.
+    var globalCompletedBytes: Int64 {
+        activeTasks.reduce(0) { $0 + $1.completedBytes }
+    }
+
+    /// Aggregate total bytes across all active downloads.
+    var globalTotalBytes: Int64 {
+        activeTasks.reduce(0) { $0 + $1.totalBytes }
+    }
+
+    /// Overall progress fraction (0.0–1.0) for all active downloads.
+    var globalProgress: Double {
+        guard globalTotalBytes > 0 else { return 0 }
+        return Double(globalCompletedBytes) / Double(globalTotalBytes)
+    }
+
+    /// Average download speed across the entire session.
+    var averageDownloadSpeed: Int64 {
+        let elapsed = Int64(Date().timeIntervalSince(sessionStartTime))
+        guard elapsed > 0, totalDownloadedSession > 0 else { return 0 }
+        return totalDownloadedSession / elapsed
+    }
+
     private let rpcClient: Aria2RPCClientProtocol
     private weak var runtimeStore: DownloadRuntimeStore?
 
