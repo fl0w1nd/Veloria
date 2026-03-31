@@ -29,6 +29,8 @@ struct DownloadListView: View {
             items = items.filter {
                 $0.status == .downloading || $0.status == .pending || $0.status == .queued
             }
+        case .waiting:
+            items = items.filter { $0.status == .paused }
         case .completed:
             items = items.filter { $0.status == .completed }
         case .failed:

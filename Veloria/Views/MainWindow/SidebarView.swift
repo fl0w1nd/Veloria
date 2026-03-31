@@ -22,6 +22,10 @@ struct SidebarView: View {
         runtimeStore.tasks.values.filter { $0.status == .completed }.count
     }
 
+    private var waitingCount: Int {
+        runtimeStore.tasks.values.filter { $0.status == .paused }.count
+    }
+
     private var failedCount: Int {
         runtimeStore.tasks.values.filter { $0.status == .failed }.count
     }
@@ -48,6 +52,14 @@ struct SidebarView: View {
                     tint: .blue,
                     tag: .active,
                     isSelected: selection == .active
+                )
+                SidebarRow(
+                    title: String(localized: "等待中"),
+                    icon: "pause.circle.fill",
+                    count: waitingCount,
+                    tint: .orange,
+                    tag: .waiting,
+                    isSelected: selection == .waiting
                 )
                 SidebarRow(
                     title: String(localized: "已完成"),
