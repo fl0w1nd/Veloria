@@ -5,6 +5,28 @@ import Foundation
 @Suite("AddDownloadViewModel")
 @MainActor
 struct AddDownloadViewModelTests {
+    actor MetadataFetcherProbe {
+        private(set) var callCount = 0
+        private var continuations: [CheckedContinuation<URLMetadata?, Never>] = []
+
+        func fetch(_ url: String) async -> URLMetadata? {
+            callCount += 1
+            return await withCheckedContinuation { continuation in
+                continuations.append(continuation)
+            }
+        }
+
+        func recordedCallCount() -> Int {
+            callCount
+        }
+
+        func resolveNext(with metadata: URLMetadata?) {
+            guard !continuations.isEmpty else { return }
+            let continuation = continuations.removeFirst()
+            continuation.resume(returning: metadata)
+        }
+    }
+
     @Test("initial state has empty URL and default save directory")
     func initialState() {
         let vm = AddDownloadViewModel()
@@ -71,5 +93,63 @@ struct AddDownloadViewModelTests {
         vm.fileName = "file.zip"
         vm.saveDirectory = ""
         #expect(!vm.canDownload)
+    }
+
+    @Test("metadata debounce delays fetch until typing settles")
+    func metadataDebounceDelaysFetch() async throws {
+        let probe = MetadataFetcherProbe()
+        let vm = AddDownloadViewModel(
+            metadataFetcher: { await probe.fetch($0) },
+            metadataDebounce: .milliseconds(80)
+        )
+
+        vm.urlString = "https://example.com/file.zip"
+        vm.onURLChanged()
+
+        try await Task.sleep(for: .milliseconds(20))
+        #expect(await probe.recordedCallCount() == 0)
+
+        try await Task.sleep(for: .milliseconds(80))
+        #expect(await probe.recordedCallCount() == 1)
+        await probe.resolveNext(with: nil)
+    }
+
+    @Test("stale metadata request does not clear loading for newer request")
+    func staleMetadataRequestDoesNotClearLoading() async throws {
+        let probe = MetadataFetcherProbe()
+        let vm = AddDownloadViewModel(
+            metadataFetcher: { await probe.fetch($0) },
+            metadataDebounce: .zero
+        )
+
+        vm.urlString = "https://example.com/first.zip"
+        vm.onURLChanged()
+        try await Task.sleep(for: .milliseconds(10))
+        #expect(vm.isFetchingMetadata)
+
+        vm.urlString = "https://example.com/second.zip"
+        vm.onURLChanged()
+        try await Task.sleep(for: .milliseconds(10))
+        #expect(vm.isFetchingMetadata)
+
+        await probe.resolveNext(with: URLMetadata(
+            fileName: "first.zip",
+            fileSize: 100,
+            mimeType: "application/zip",
+            supportsResume: true
+        ))
+        try await Task.sleep(for: .milliseconds(10))
+        #expect(vm.isFetchingMetadata)
+
+        await probe.resolveNext(with: URLMetadata(
+            fileName: "second.zip",
+            fileSize: 200,
+            mimeType: "application/zip",
+            supportsResume: true
+        ))
+        try await Task.sleep(for: .milliseconds(10))
+
+        #expect(!vm.isFetchingMetadata)
+        #expect(vm.fileName == "second.zip")
     }
 }

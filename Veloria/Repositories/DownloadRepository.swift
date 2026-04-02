@@ -7,7 +7,7 @@ import SwiftData
 /// `DownloadService`, `ContentView`, and view models. Writes are low-frequency
 /// projections from `DownloadRuntimeStore`, not high-frequency poll-driven.
 @MainActor
-final class DownloadRepository {
+class DownloadRepository {
 
     private let modelContext: ModelContext
 

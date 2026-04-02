@@ -426,4 +426,55 @@ struct DownloadFlowViewModelTests {
         #expect(vm.selectedGID == "gid-b")
         #expect(vm.taskDetail?.status?.gid == "gid-b")
     }
+
+    @Test("detail polling keeps previous values when secondary RPCs fail")
+    func detailPollingKeepsPreviousValuesOnSecondaryFailures() async throws {
+        let client = MockAria2RPCClient()
+        client.tellStatusResult = makeStatus(gid: "gid-a")
+        client.getFilesResult = [
+            Aria2File(
+                index: "1",
+                path: "/tmp/original.iso",
+                length: "1000000",
+                completedLength: "500000",
+                selected: "true",
+                uris: []
+            )
+        ]
+        client.getUrisResult = [Aria2URI(uri: "https://example.com/original.iso", status: "used")]
+        client.getServersResult = [
+            Aria2ServerList(
+                index: "1",
+                servers: [
+                    Aria2ServerInfo(
+                        uri: "https://example.com/original.iso",
+                        currentUri: "https://cdn.example.com/original.iso",
+                        downloadSpeed: "1024"
+                    )
+                ]
+            )
+        ]
+
+        let vm = DownloadFlowViewModel(rpcClient: client, runtimeStore: runtimeStore)
+        let task = try insertItem(gid: "gid-a", fileName: "original.iso")
+
+        vm.isPanelVisible = true
+        vm.handleSelectionChange([task.id])
+        try await Task.sleep(for: .milliseconds(50))
+
+        #expect(vm.taskDetail?.files.count == 1)
+        #expect(vm.taskDetail?.uris.count == 1)
+        #expect(vm.taskDetail?.servers.count == 1)
+
+        client.getFilesHandler = { _ in throw Aria2Error.rpcConnectionFailed("files offline") }
+        client.getUrisHandler = { _ in throw Aria2Error.rpcConnectionFailed("uris offline") }
+        client.getServersHandler = { _ in throw Aria2Error.rpcConnectionFailed("servers offline") }
+
+        vm.ingestSnapshot(makeSnapshot(activeTasks: [makeStatus(gid: "gid-a")]))
+        try await Task.sleep(for: .milliseconds(50))
+
+        #expect(vm.taskDetail?.files.count == 1)
+        #expect(vm.taskDetail?.uris.count == 1)
+        #expect(vm.taskDetail?.servers.count == 1)
+    }
 }

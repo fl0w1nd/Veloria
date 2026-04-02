@@ -23,6 +23,15 @@ final class MockAria2RPCClient: Aria2RPCClientProtocol, @unchecked Sendable {
     var globalOptionResult: [String: String] = [:]
     var changedOptions: [String: String] = [:]
     var tellStatusHandler: (@Sendable (String) async throws -> Aria2TaskStatus)?
+    var addUriError: Error?
+    var forceRemoveError: Error?
+    var removeDownloadResultError: Error?
+    var pauseHandler: (@Sendable (String) async throws -> String)?
+    var unpauseHandler: (@Sendable (String) async throws -> String)?
+    var getFilesHandler: (@Sendable (String) async throws -> [Aria2File])?
+    var getUrisHandler: (@Sendable (String) async throws -> [Aria2URI])?
+    var getServersHandler: (@Sendable (String) async throws -> [Aria2ServerList])?
+    var changeGlobalOptionError: Error?
 
     private(set) var callLog: [String] = []
     var shouldThrow: Error?
@@ -36,6 +45,7 @@ final class MockAria2RPCClient: Aria2RPCClientProtocol, @unchecked Sendable {
 
     func addUri(urls: [String], options: [String: String]) async throws -> String {
         callLog.append("addUri")
+        if let error = addUriError { throw error }
         if let error = shouldThrow { throw error }
         return addUriResult
     }
@@ -48,23 +58,31 @@ final class MockAria2RPCClient: Aria2RPCClientProtocol, @unchecked Sendable {
 
     func forceRemove(gid: String) async throws -> String {
         callLog.append("forceRemove")
+        if let error = forceRemoveError { throw error }
         if let error = shouldThrow { throw error }
         return removeResult
     }
 
     func removeDownloadResult(gid: String) async throws {
         callLog.append("removeDownloadResult")
+        if let error = removeDownloadResultError { throw error }
         if let error = shouldThrow { throw error }
     }
 
     func pause(gid: String) async throws -> String {
         callLog.append("pause")
+        if let pauseHandler {
+            return try await pauseHandler(gid)
+        }
         if let error = shouldThrow { throw error }
         return pauseResult
     }
 
     func unpause(gid: String) async throws -> String {
         callLog.append("unpause")
+        if let unpauseHandler {
+            return try await unpauseHandler(gid)
+        }
         if let error = shouldThrow { throw error }
         return unpauseResult
     }
@@ -99,18 +117,27 @@ final class MockAria2RPCClient: Aria2RPCClientProtocol, @unchecked Sendable {
 
     func getFiles(gid: String) async throws -> [Aria2File] {
         callLog.append("getFiles")
+        if let getFilesHandler {
+            return try await getFilesHandler(gid)
+        }
         if let error = shouldThrow { throw error }
         return getFilesResult
     }
 
     func getUris(gid: String) async throws -> [Aria2URI] {
         callLog.append("getUris")
+        if let getUrisHandler {
+            return try await getUrisHandler(gid)
+        }
         if let error = shouldThrow { throw error }
         return getUrisResult
     }
 
     func getServers(gid: String) async throws -> [Aria2ServerList] {
         callLog.append("getServers")
+        if let getServersHandler {
+            return try await getServersHandler(gid)
+        }
         if let error = shouldThrow { throw error }
         return getServersResult
     }
@@ -122,6 +149,7 @@ final class MockAria2RPCClient: Aria2RPCClientProtocol, @unchecked Sendable {
 
     func changeGlobalOption(_ options: [String: String]) async throws {
         callLog.append("changeGlobalOption")
+        if let error = changeGlobalOptionError { throw error }
         changedOptions.merge(options) { _, new in new }
     }
 

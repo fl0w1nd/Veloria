@@ -1,6 +1,14 @@
 import Foundation
 import SwiftData
 
+struct DownloadCommandBatchResult: Sendable {
+    let failedTaskIDs: [UUID]
+
+    var hasFailures: Bool {
+        !failedTaskIDs.isEmpty
+    }
+}
+
 /// Handles user-initiated download commands (add, pause, resume, remove, retry).
 ///
 /// This is the "write side" that was previously part of the monolithic
@@ -83,11 +91,18 @@ final class DownloadCommandService {
             item.category = category
         }
 
-        try repository.insert(item)
-
         var runtimeTask = TaskRuntimeState(from: item)
         runtimeTask.aria2Gid = gid
         runtimeTask.status = .downloading
+
+        do {
+            try repository.insert(item)
+        } catch {
+            debugLog("addDownload persistence failed for \(fileName) [\(gid)]: \(error)")
+            await rollbackAddedDownload(gid: gid, fileName: fileName)
+            throw error
+        }
+
         runtimeStore.register(runtimeTask)
 
         return runtimeTask
@@ -105,7 +120,11 @@ final class DownloadCommandService {
 
         if let item = try? repository.fetchItem(id: id) {
             item.status = .paused
-            try? repository.save()
+            do {
+                try repository.save()
+            } catch {
+                debugLog("pauseDownload save failed for \(id): \(error)")
+            }
         }
     }
 
@@ -121,7 +140,11 @@ final class DownloadCommandService {
 
         if let item = try? repository.fetchItem(id: id) {
             item.status = .downloading
-            try? repository.save()
+            do {
+                try repository.save()
+            } catch {
+                debugLog("resumeDownload save failed for \(id): \(error)")
+            }
         }
     }
 
@@ -134,7 +157,11 @@ final class DownloadCommandService {
         if let gid = task?.aria2Gid {
             do {
                 _ = try await rpcClient.forceRemove(gid: gid)
-                try? await rpcClient.removeDownloadResult(gid: gid)
+                do {
+                    try await rpcClient.removeDownloadResult(gid: gid)
+                } catch {
+                    debugLog("removeDownload cleanup failed for \(gid): \(error)")
+                }
             } catch let error as Aria2Error where error.isGidNotFound {
                 debugLog("removeDownload: GID already gone — \(error)")
             }
@@ -176,30 +203,50 @@ final class DownloadCommandService {
             item.retryCount = task.retryCount
             item.aria2Gid = gid
             item.status = .downloading
-            try? repository.save()
+            do {
+                try repository.save()
+            } catch {
+                debugLog("retryDownload save failed for \(id): \(error)")
+            }
         }
     }
 
     // MARK: - Bulk Operations
 
     /// Pause all active downloads.
-    func pauseAll() async {
+    @discardableResult
+    func pauseAll() async -> DownloadCommandBatchResult {
         let activeTasks = runtimeStore.tasks.values.filter {
             $0.status == .downloading
         }
+        var failedTaskIDs: [UUID] = []
         for task in activeTasks {
-            try? await pauseDownload(id: task.id)
+            do {
+                try await pauseDownload(id: task.id)
+            } catch {
+                failedTaskIDs.append(task.id)
+                debugLog("pauseAll failed for \(task.id): \(error)")
+            }
         }
+        return DownloadCommandBatchResult(failedTaskIDs: failedTaskIDs)
     }
 
     /// Resume all paused downloads.
-    func resumeAll() async {
+    @discardableResult
+    func resumeAll() async -> DownloadCommandBatchResult {
         let pausedTasks = runtimeStore.tasks.values.filter {
             $0.status == .paused
         }
+        var failedTaskIDs: [UUID] = []
         for task in pausedTasks {
-            try? await resumeDownload(id: task.id)
+            do {
+                try await resumeDownload(id: task.id)
+            } catch {
+                failedTaskIDs.append(task.id)
+                debugLog("resumeAll failed for \(task.id): \(error)")
+            }
         }
+        return DownloadCommandBatchResult(failedTaskIDs: failedTaskIDs)
     }
 
     /// Pause active transfers before application termination.
@@ -208,6 +255,21 @@ final class DownloadCommandService {
     }
 
     // MARK: - Helpers
+
+    private func rollbackAddedDownload(gid: String, fileName: String) async {
+        do {
+            _ = try await rpcClient.forceRemove(gid: gid)
+        } catch {
+            debugLog("addDownload rollback remove failed for \(fileName) [\(gid)]: \(error)")
+            return
+        }
+
+        do {
+            try await rpcClient.removeDownloadResult(gid: gid)
+        } catch {
+            debugLog("addDownload rollback cleanup failed for \(fileName) [\(gid)]: \(error)")
+        }
+    }
 
     private func debugLog(_ message: String) {
         #if DEBUG

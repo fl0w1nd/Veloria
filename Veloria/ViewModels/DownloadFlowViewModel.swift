@@ -436,6 +436,7 @@ final class DownloadFlowViewModel {
 
     private func fetchTaskDetail(gid: String, sessionID: UInt64) async {
         detailPollCount += 1
+        let previousDetail = taskDetail
 
         let fetchedStatus: Aria2TaskStatus
         do {
@@ -447,6 +448,7 @@ final class DownloadFlowViewModel {
             taskDetail = nil
             return
         } catch {
+            debugLog("fetchTaskDetail tellStatus failed for \(gid): \(error)")
             return
         }
 
@@ -454,22 +456,48 @@ final class DownloadFlowViewModel {
             selectedTaskPeakSpeed = fetchedStatus.speed
         }
 
-        let fetchedFiles = (try? await rpcClient.getFiles(gid: gid)) ?? []
-        let fetchedUris = (try? await rpcClient.getUris(gid: gid)) ?? []
+        async let filesTask = rpcClient.getFiles(gid: gid)
+        async let urisTask = rpcClient.getUris(gid: gid)
+
+        let fetchedFiles: [Aria2File]
+        do {
+            fetchedFiles = try await filesTask
+        } catch {
+            debugLog("fetchTaskDetail getFiles failed for \(gid): \(error)")
+            fetchedFiles = previousDetail?.files ?? []
+        }
+
+        let fetchedUris: [Aria2URI]
+        do {
+            fetchedUris = try await urisTask
+        } catch {
+            debugLog("fetchTaskDetail getUris failed for \(gid): \(error)")
+            fetchedUris = previousDetail?.uris ?? []
+        }
 
         let fetchedServers: [Aria2ServerList]
-        let cachedServers = serverCache[gid] ?? []
+        let cachedServers = serverCache[gid] ?? previousDetail?.servers ?? []
         if fetchedStatus.downloadStatus == .downloading {
             let shouldRefreshServers =
                 detailPollCount % serverPollDivisor == 1 || cachedServers.isEmpty
             if shouldRefreshServers {
-                fetchedServers = (try? await rpcClient.getServers(gid: gid))
-                    ?? cachedServers
+                do {
+                    let servers = try await rpcClient.getServers(gid: gid)
+                    fetchedServers = servers.isEmpty ? cachedServers : servers
+                } catch {
+                    debugLog("fetchTaskDetail getServers failed for \(gid): \(error)")
+                    fetchedServers = cachedServers
+                }
             } else {
                 fetchedServers = cachedServers
             }
         } else if cachedServers.isEmpty, detailPollCount == 1 {
-            fetchedServers = (try? await rpcClient.getServers(gid: gid)) ?? []
+            do {
+                fetchedServers = try await rpcClient.getServers(gid: gid)
+            } catch {
+                debugLog("fetchTaskDetail initial getServers failed for \(gid): \(error)")
+                fetchedServers = previousDetail?.servers ?? []
+            }
         } else {
             fetchedServers = cachedServers
         }
@@ -495,5 +523,11 @@ final class DownloadFlowViewModel {
 
     func tearDown() {
         stopDetailPolling()
+    }
+
+    private func debugLog(_ message: String) {
+        #if DEBUG
+        print("[Veloria] \(message)")
+        #endif
     }
 }

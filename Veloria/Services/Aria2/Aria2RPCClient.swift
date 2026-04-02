@@ -1,12 +1,10 @@
 import Foundation
 
 /// JSON-RPC client for communicating with the aria2 daemon.
-final class Aria2RPCClient: Aria2RPCClientProtocol, @unchecked Sendable {
+final class Aria2RPCClient: Aria2RPCClientProtocol, Sendable {
     private let rpcURL: URL
     private let secret: String
     private let transport: Aria2RPCTransportProtocol
-    private let encoder = JSONEncoder()
-    private let decoder = JSONDecoder()
 
     init(
         rpcURL: URL = URL(string: "http://localhost:6800/jsonrpc")!,
@@ -28,12 +26,14 @@ final class Aria2RPCClient: Aria2RPCClientProtocol, @unchecked Sendable {
         fullParams.append(contentsOf: params)
 
         let request = Aria2RPCRequest(method: method, params: fullParams)
+        let encoder = JSONEncoder()
 
         guard let body = try? encoder.encode(request) else {
             throw Aria2Error.encodingFailed
         }
 
         let data = try await transport.send(body, to: rpcURL)
+        let decoder = JSONDecoder()
         let response = try decoder.decode(Aria2RPCResponse<T>.self, from: data)
 
         if let error = response.error {

@@ -13,6 +13,26 @@ struct DownloadCommandServiceTests {
     private let mockClient: MockAria2RPCClient
     private let service: DownloadCommandService
 
+    @MainActor
+    private final class FailingDownloadRepository: DownloadRepository {
+        var insertError: Error?
+        var saveError: Error?
+
+        override func insert(_ item: DownloadItem) throws {
+            if let insertError {
+                throw insertError
+            }
+            try super.insert(item)
+        }
+
+        override func save() throws {
+            if let saveError {
+                throw saveError
+            }
+            try super.save()
+        }
+    }
+
     init() throws {
         let schema = Schema([
             DownloadItem.self,
@@ -74,5 +94,67 @@ struct DownloadCommandServiceTests {
         #expect(persisted?.status == .paused)
         #expect(runtimeStore.task(for: item.id)?.status == .paused)
         #expect(mockClient.callLog.filter { $0 == "pause" }.count == 1)
+    }
+
+    @Test("addDownload rolls back aria2 when persistence insert fails")
+    func addDownloadRollsBackWhenInsertFails() async throws {
+        let failingRepository = FailingDownloadRepository(modelContext: context)
+        failingRepository.insertError = CocoaError(.validationMultipleErrors)
+        let service = DownloadCommandService(
+            rpcClient: mockClient,
+            runtimeStore: runtimeStore,
+            repository: failingRepository
+        )
+
+        await #expect(throws: Error.self) {
+            _ = try await service.addDownload(
+                url: "https://example.com/file.zip",
+                fileName: "file.zip",
+                saveDirectory: "/tmp"
+            )
+        }
+
+        #expect(runtimeStore.tasks.isEmpty)
+        #expect(mockClient.callLog.contains("addUri"))
+        #expect(mockClient.callLog.contains("forceRemove"))
+        #expect(mockClient.callLog.contains("removeDownloadResult"))
+    }
+
+    @Test("pauseAll returns failed task ids for RPC failures")
+    func pauseAllReturnsFailedTaskIDs() async throws {
+        let first = DownloadItem(
+            url: "https://example.com/first.zip",
+            fileName: "first.zip",
+            saveDirectory: "/tmp"
+        )
+        first.aria2Gid = "gid-success"
+        first.status = .downloading
+        context.insert(first)
+
+        let second = DownloadItem(
+            url: "https://example.com/second.zip",
+            fileName: "second.zip",
+            saveDirectory: "/tmp"
+        )
+        second.aria2Gid = "gid-fail"
+        second.status = .downloading
+        context.insert(second)
+        try context.save()
+
+        runtimeStore.register(TaskRuntimeState(from: first))
+        runtimeStore.register(TaskRuntimeState(from: second))
+
+        mockClient.pauseHandler = { gid in
+            if gid == "gid-fail" {
+                throw Aria2Error.rpcConnectionFailed("offline")
+            }
+            return gid
+        }
+
+        let result = await service.pauseAll()
+
+        #expect(result.failedTaskIDs == [second.id])
+        #expect(runtimeStore.task(for: first.id)?.status == .paused)
+        #expect(runtimeStore.task(for: second.id)?.status == .downloading)
     }
 }

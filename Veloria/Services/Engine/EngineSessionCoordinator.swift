@@ -314,7 +314,11 @@ final class EngineSessionCoordinator {
                 debugLog("Reconcile failed for \(item.fileName): \(error)")
             }
         }
-        try? repository.save()
+        do {
+            try repository.save()
+        } catch {
+            debugLog("Failed to save reconciled pending tasks: \(error)")
+        }
     }
 
     /// On restart, verify downloading/queued items still exist in aria2.
@@ -349,7 +353,11 @@ final class EngineSessionCoordinator {
                 await resubmitItem(item)
             }
         }
-        try? repository.save()
+        do {
+            try repository.save()
+        } catch {
+            debugLog("Failed to save restart reconciliation: \(error)")
+        }
     }
 
     private func resubmitItem(_ item: DownloadItem) async {
@@ -397,8 +405,12 @@ final class EngineSessionCoordinator {
            !proxy.url.isEmpty {
             options["all-proxy"] = proxy.url
         }
-        try? await rpcClient.changeGlobalOption(options)
-        debugLog("Applied runtime settings to aria2")
+        do {
+            try await rpcClient.changeGlobalOption(options)
+            debugLog("Applied runtime settings to aria2")
+        } catch {
+            debugLog("Failed to apply runtime settings to aria2: \(error)")
+        }
     }
 
     /// Push a specific set of options to aria2 — called by Settings UI on change.

@@ -20,12 +20,23 @@ final class AddDownloadViewModel {
     private(set) var fileSizeText: String?
     private(set) var mimeType: String?
 
+    private let metadataFetcher: @Sendable (String) async -> URLMetadata?
+    private let metadataDebounce: Duration
+    private var metadataTask: Task<Void, Never>?
+    private var metadataRequestID: UInt64 = 0
+
     /// Whether the form is ready to submit.
     var canDownload: Bool {
         isValidURL && !fileName.isEmpty && !saveDirectory.isEmpty
     }
 
-    init(settings: AppSettings? = nil) {
+    init(
+        settings: AppSettings? = nil,
+        metadataFetcher: @escaping @Sendable (String) async -> URLMetadata? = URLMetadataService.fetchMetadata,
+        metadataDebounce: Duration = .milliseconds(350)
+    ) {
+        self.metadataFetcher = metadataFetcher
+        self.metadataDebounce = metadataDebounce
         if let settings {
             self.saveDirectory = settings.defaultSaveDirectory
             self.connectionCount = settings.defaultConnectionCount
@@ -59,6 +70,9 @@ final class AddDownloadViewModel {
             fileName = URLMetadataService.extractFileName(from: urlString)
             fetchMetadata()
         } else {
+            metadataTask?.cancel()
+            metadataTask = nil
+            isFetchingMetadata = false
             fileName = ""
         }
     }
@@ -87,14 +101,29 @@ final class AddDownloadViewModel {
 
     private func fetchMetadata() {
         let url = urlString
+        let debounce = metadataDebounce
+        metadataTask?.cancel()
+        metadataRequestID &+= 1
+        let requestID = metadataRequestID
         isFetchingMetadata = true
 
-        Task {
-            defer { isFetchingMetadata = false }
-
-            guard let metadata = await URLMetadataService.fetchMetadata(from: url) else {
+        metadataTask = Task { [weak self, url, requestID] in
+            do {
+                try await Task.sleep(for: debounce)
+            } catch {
                 return
             }
+
+            guard let self else { return }
+            let metadata = await self.metadataFetcher(url)
+
+            guard !Task.isCancelled, self.metadataRequestID == requestID else {
+                return
+            }
+
+            self.isFetchingMetadata = false
+
+            guard let metadata else { return }
 
             // Only update if URL hasn't changed while we were fetching
             guard self.urlString == url else { return }
