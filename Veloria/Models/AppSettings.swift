@@ -4,6 +4,9 @@ import SwiftData
 /// Singleton model storing all application preferences.
 @Model
 final class AppSettings {
+    /// Shared decimal megabyte factor for user-configured speed limits.
+    static let speedDisplayMegabyteFactor: Double = 1_000_000
+
     // MARK: - General
 
     /// Default directory to save downloads.
@@ -95,6 +98,7 @@ final class AppSettings {
         if bytesPerSec == 0 {
             return String(localized: "无限制")
         }
-        return ByteCountFormatter.formattedSpeed(bytesPerSec)
+        let mbPerSec = Double(bytesPerSec) / speedDisplayMegabyteFactor
+        return String(format: "%.1f MB/s", mbPerSec)
     }
 }

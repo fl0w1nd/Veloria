@@ -10,7 +10,7 @@ struct SpeedLimitPopover: View {
     @State private var uploadSpeedMBs: Double = 0
     @State private var isSwitchingPreset = false
 
-    private static let mbFactor: Double = 1_048_576
+    private static let mbFactor = AppSettings.speedDisplayMegabyteFactor
 
     /// Current mode label for external display.
     var currentModeLabel: String {

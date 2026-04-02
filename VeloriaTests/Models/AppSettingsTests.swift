@@ -37,7 +37,7 @@ struct AppSettingsTests {
         let proxy = ProxyConfig(alias: "Test Proxy", url: "http://127.0.0.1:7890")
         settings.maxConcurrentDownloads = 3
         settings.defaultConnectionCount = 16
-        settings.maxDownloadSpeed = 1_048_576
+        settings.maxDownloadSpeed = 1_000_000
         settings.launchAtLogin = true
         settings.showDockIcon = false
         settings.proxyConfigs = [proxy]
@@ -53,7 +53,7 @@ struct AppSettingsTests {
         let s = fetched[0]
         #expect(s.maxConcurrentDownloads == 3)
         #expect(s.defaultConnectionCount == 16)
-        #expect(s.maxDownloadSpeed == 1_048_576)
+        #expect(s.maxDownloadSpeed == 1_000_000)
         #expect(s.launchAtLogin)
         #expect(!s.showDockIcon)
         #expect(s.globalProxyID == proxy.id)
@@ -83,6 +83,7 @@ struct AppSettingsTests {
     @Test("speed limit display formatting")
     func speedFormatting() {
         #expect(AppSettings.formatSpeed(0) == "无限制")
-        #expect(AppSettings.formatSpeed(1_048_576).contains("MB"))
+        #expect(AppSettings.formatSpeed(1_000_000) == "1.0 MB/s")
+        #expect(AppSettings.formatSpeed(10 * 1_000_000) == "10.0 MB/s")
     }
 }

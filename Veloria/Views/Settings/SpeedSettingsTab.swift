@@ -14,7 +14,7 @@ struct SpeedSettingsTab: View {
     @State private var editingPresetUpload: Double = 0
     @State private var showAddPreset = false
 
-    private static let mbFactor: Double = 1_048_576
+    private static let mbFactor = AppSettings.speedDisplayMegabyteFactor
 
     var body: some View {
         Form {
