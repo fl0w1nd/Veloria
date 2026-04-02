@@ -9,6 +9,8 @@ final class AddDownloadViewModel {
     var fileName = ""
     var saveDirectory: String
     var connectionCount: Int
+    var minSplitSize: Int
+    var pieceSelectionAlgorithm: String
     var showAdvancedOptions = false
     var customHeadersText = ""
     var proxyConfigs: [ProxyConfig] = []
@@ -40,6 +42,8 @@ final class AddDownloadViewModel {
         if let settings {
             self.saveDirectory = settings.defaultSaveDirectory
             self.connectionCount = settings.defaultConnectionCount
+            self.minSplitSize = settings.minSplitSize
+            self.pieceSelectionAlgorithm = settings.pieceSelectionAlgorithm
             self.proxyConfigs = settings.proxyConfigs
             self.globalProxyID = settings.globalProxyID
             self.selectedProxyID = settings.globalProxyID
@@ -49,6 +53,8 @@ final class AddDownloadViewModel {
             ).first?.path() ?? "~/Downloads"
             self.saveDirectory = downloads
             self.connectionCount = 8
+            self.minSplitSize = 4
+            self.pieceSelectionAlgorithm = PieceSelectionAlgorithm.default.rawValue
         }
     }
 

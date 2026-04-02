@@ -288,14 +288,21 @@ final class EngineSessionCoordinator {
 
         for item in orphans {
             do {
+                var opts: [String: String] = [
+                    "dir": item.saveDirectory,
+                    "out": item.fileName,
+                    "split": String(item.connectionCount),
+                    "max-connection-per-server": String(item.connectionCount),
+                ]
+                if let mss = item.minSplitSize {
+                    opts["min-split-size"] = "\(mss)M"
+                }
+                if let ps = item.pieceSelectionAlgorithm {
+                    opts["stream-piece-selector"] = ps
+                }
                 let gid = try await rpcClient.addUri(
                     urls: [item.url],
-                    options: [
-                        "dir": item.saveDirectory,
-                        "out": item.fileName,
-                        "split": String(item.connectionCount),
-                        "max-connection-per-server": String(item.connectionCount),
-                    ]
+                    options: opts
                 )
                 item.aria2Gid = gid
                 item.status = .downloading
@@ -362,14 +369,21 @@ final class EngineSessionCoordinator {
 
     private func resubmitItem(_ item: DownloadItem) async {
         do {
+            var opts: [String: String] = [
+                "dir": item.saveDirectory,
+                "out": item.fileName,
+                "split": String(item.connectionCount),
+                "max-connection-per-server": String(item.connectionCount),
+            ]
+            if let mss = item.minSplitSize {
+                opts["min-split-size"] = "\(mss)M"
+            }
+            if let ps = item.pieceSelectionAlgorithm {
+                opts["stream-piece-selector"] = ps
+            }
             let newGid = try await rpcClient.addUri(
                 urls: [item.url],
-                options: [
-                    "dir": item.saveDirectory,
-                    "out": item.fileName,
-                    "split": String(item.connectionCount),
-                    "max-connection-per-server": String(item.connectionCount),
-                ]
+                options: opts
             )
             item.aria2Gid = newGid
             item.status = .downloading
@@ -399,6 +413,8 @@ final class EngineSessionCoordinator {
             "max-overall-download-limit": String(settings.maxDownloadSpeed),
             "max-overall-upload-limit": String(settings.maxUploadSpeed),
             "max-concurrent-downloads": String(settings.maxConcurrentDownloads),
+            "min-split-size": "\(settings.minSplitSize)M",
+            "stream-piece-selector": settings.pieceSelectionAlgorithm,
         ]
         if let globalID = settings.globalProxyID,
            let proxy = settings.proxyConfigs.first(where: { $0.id == globalID }),

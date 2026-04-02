@@ -32,6 +32,12 @@ final class AppSettings {
     /// Default number of connections per download (aria2 --split).
     var defaultConnectionCount: Int = 8
 
+    /// Minimum split size in MB (aria2 --min-split-size). Range: 1–1024.
+    var minSplitSize: Int = 4
+
+    /// Piece selection algorithm raw value (aria2 --stream-piece-selector).
+    var pieceSelectionAlgorithm: String = PieceSelectionAlgorithm.default.rawValue
+
     /// Number of automatic retry attempts on failure.
     var autoRetryCount: Int = 3
 
@@ -100,5 +106,37 @@ final class AppSettings {
         }
         let mbPerSec = Double(bytesPerSec) / speedDisplayMegabyteFactor
         return String(format: "%.1f MB/s", mbPerSec)
+    }
+}
+
+// MARK: - PieceSelectionAlgorithm
+
+/// Maps to aria2's `--stream-piece-selector` option.
+enum PieceSelectionAlgorithm: String, Codable, CaseIterable, Sendable {
+    case `default` = "default"
+    case inOrder = "inorder"
+    case random = "random"
+    case geom = "geom"
+
+    var displayName: String {
+        switch self {
+        case .default: String(localized: "默认")
+        case .inOrder: String(localized: "顺序")
+        case .random: String(localized: "随机")
+        case .geom: String(localized: "几何")
+        }
+    }
+
+    var tooltip: String {
+        switch self {
+        case .default:
+            String(localized: "优先减少建立连接次数，适合大多数场景")
+        case .inOrder:
+            String(localized: "从文件头部开始按顺序下载，适合边下边播视频")
+        case .random:
+            String(localized: "随机选择分片下载")
+        case .geom:
+            String(localized: "优先下载文件开头，同时减少连接次数，兼顾边下边播与效率")
+        }
     }
 }

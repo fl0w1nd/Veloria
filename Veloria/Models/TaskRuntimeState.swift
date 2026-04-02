@@ -27,6 +27,8 @@ struct TaskRuntimeState: Identifiable, Sendable {
     var engineProfileID: UUID?
     var activeProxyAlias: String?
     var activeProxyURL: String?
+    var minSplitSize: Int?
+    var pieceSelectionAlgorithm: String?
 
     var progress: Double {
         guard let total = totalBytes, total > 0 else { return 0 }
@@ -65,5 +67,7 @@ extension TaskRuntimeState {
         self.engineProfileID = item.engineProfileID
         self.activeProxyAlias = item.activeProxyAlias
         self.activeProxyURL = item.activeProxyURL
+        self.minSplitSize = item.minSplitSize
+        self.pieceSelectionAlgorithm = item.pieceSelectionAlgorithm
     }
 }

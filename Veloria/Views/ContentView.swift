@@ -96,7 +96,7 @@ struct ContentView: View {
         .frame(minWidth: 800, minHeight: 500)
         .sheet(isPresented: $showAddDownloadSheet) {
             AddDownloadSheet(initialMode: addDownloadSheetMode) {
-                url, fileName, saveDir, connections, headers, proxyURL, proxyAlias in
+                url, fileName, saveDir, connections, headers, proxyURL, proxyAlias, minSplit, pieceAlgo in
                 Task {
                     await addDownload(
                         url: url,
@@ -105,17 +105,21 @@ struct ContentView: View {
                         connections: connections,
                         headers: headers,
                         proxyURL: proxyURL,
-                        proxyAlias: proxyAlias
+                        proxyAlias: proxyAlias,
+                        minSplitSize: minSplit,
+                        pieceSelectionAlgorithm: pieceAlgo
                     )
                 }
-            } onBatchDownload: { urls, saveDir, connections, proxyURL, proxyAlias in
+            } onBatchDownload: { urls, saveDir, connections, proxyURL, proxyAlias, minSplit, pieceAlgo in
                 Task {
                     await addBatchDownloads(
                         urls: urls,
                         saveDirectory: saveDir,
                         connections: connections,
                         proxyURL: proxyURL,
-                        proxyAlias: proxyAlias
+                        proxyAlias: proxyAlias,
+                        minSplitSize: minSplit,
+                        pieceSelectionAlgorithm: pieceAlgo
                     )
                 }
             }
@@ -192,7 +196,9 @@ struct ContentView: View {
         connections: Int,
         headers: [String: String]?,
         proxyURL: String? = nil,
-        proxyAlias: String? = nil
+        proxyAlias: String? = nil,
+        minSplitSize: Int? = nil,
+        pieceSelectionAlgorithm: String? = nil
     ) async {
         guard runtimeStore.isConnected else {
             errorMessage = String(localized: "aria2 未连接，无法添加下载。请检查连接后重试。")
@@ -214,7 +220,9 @@ struct ContentView: View {
                         connectionCount: connections,
                         customHeaders: headers,
                         proxyURL: proxyURL,
-                        proxyAlias: proxyAlias
+                        proxyAlias: proxyAlias,
+                        minSplitSize: minSplitSize,
+                        pieceSelectionAlgorithm: pieceSelectionAlgorithm
                     )
                 } catch {
                     errorMessage = error.localizedDescription
@@ -231,7 +239,9 @@ struct ContentView: View {
                 connectionCount: connections,
                 customHeaders: headers,
                 proxyURL: proxyURL,
-                proxyAlias: proxyAlias
+                proxyAlias: proxyAlias,
+                minSplitSize: minSplitSize,
+                pieceSelectionAlgorithm: pieceSelectionAlgorithm
             )
         } catch {
             errorMessage = error.localizedDescription
@@ -244,7 +254,9 @@ struct ContentView: View {
         saveDirectory: String,
         connections: Int,
         proxyURL: String? = nil,
-        proxyAlias: String? = nil
+        proxyAlias: String? = nil,
+        minSplitSize: Int? = nil,
+        pieceSelectionAlgorithm: String? = nil
     ) async {
         for url in urls {
             let fileName = URLMetadataService.extractFileName(from: url)
@@ -255,7 +267,9 @@ struct ContentView: View {
                 connections: connections,
                 headers: nil,
                 proxyURL: proxyURL,
-                proxyAlias: proxyAlias
+                proxyAlias: proxyAlias,
+                minSplitSize: minSplitSize,
+                pieceSelectionAlgorithm: pieceSelectionAlgorithm
             )
         }
     }

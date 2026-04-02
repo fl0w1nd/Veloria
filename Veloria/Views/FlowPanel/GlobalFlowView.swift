@@ -361,6 +361,24 @@ struct GlobalFlowView: View {
             label: String(localized: "单任务连接"),
             value: "\(settings.defaultConnectionCount)"
         )
+
+        sessionRow(
+            icon: "arrow.counterclockwise",
+            label: String(localized: "自动重试"),
+            value: "\(settings.autoRetryCount)"
+        )
+
+        sessionRow(
+            icon: "scissors",
+            label: String(localized: "最小分片"),
+            value: "\(settings.minSplitSize) MB"
+        )
+
+        sessionRow(
+            icon: "square.3.layers.3d.down.left",
+            label: String(localized: "分片策略"),
+            value: (PieceSelectionAlgorithm(rawValue: settings.pieceSelectionAlgorithm) ?? .default).displayName
+        )
     }
 
     // MARK: - Helpers

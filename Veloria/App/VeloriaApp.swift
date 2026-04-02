@@ -52,7 +52,9 @@ struct VeloriaApp: App {
                     return nil
                 }(),
                 userAgent: settings?.userAgent ?? "Veloria/1.0",
-                sessionFilePath: Self.aria2SessionPath()
+                sessionFilePath: Self.aria2SessionPath(),
+                minSplitSize: settings?.minSplitSize ?? 4,
+                pieceSelectionAlgorithm: settings?.pieceSelectionAlgorithm ?? PieceSelectionAlgorithm.default.rawValue
             )
             let processManager = Aria2ProcessManager(config: aria2Config)
             let rpcURL = URL(string: "http://localhost:\(port)/jsonrpc")!

@@ -12,12 +12,14 @@ struct AddDownloadSheet: View {
     private let onDownload: (
         _ url: String, _ fileName: String, _ saveDirectory: String,
         _ connections: Int, _ headers: [String: String]?,
-        _ proxyURL: String?, _ proxyAlias: String?
+        _ proxyURL: String?, _ proxyAlias: String?,
+        _ minSplitSize: Int?, _ pieceSelectionAlgorithm: String?
     ) -> Void
 
     private let onBatchDownload: (
         _ urls: [String], _ saveDirectory: String,
-        _ connections: Int, _ proxyURL: String?, _ proxyAlias: String?
+        _ connections: Int, _ proxyURL: String?, _ proxyAlias: String?,
+        _ minSplitSize: Int?, _ pieceSelectionAlgorithm: String?
     ) -> Void
 
     init(
@@ -25,11 +27,13 @@ struct AddDownloadSheet: View {
         onDownload: @escaping (
             _ url: String, _ fileName: String, _ saveDirectory: String,
             _ connections: Int, _ headers: [String: String]?,
-            _ proxyURL: String?, _ proxyAlias: String?
+            _ proxyURL: String?, _ proxyAlias: String?,
+            _ minSplitSize: Int?, _ pieceSelectionAlgorithm: String?
         ) -> Void,
         onBatchDownload: @escaping (
             _ urls: [String], _ saveDirectory: String,
-            _ connections: Int, _ proxyURL: String?, _ proxyAlias: String?
+            _ connections: Int, _ proxyURL: String?, _ proxyAlias: String?,
+            _ minSplitSize: Int?, _ pieceSelectionAlgorithm: String?
         ) -> Void
     ) {
         let resolved = AddDownloadSheetMode.supportedModes.contains(initialMode)
@@ -43,9 +47,9 @@ struct AddDownloadSheet: View {
         let advanced = vm?.showAdvancedOptions ?? false
         return switch inputMode {
         case .link:
-            advanced ? 440 : 400
+            advanced ? 510 : 420
         case .batch:
-            advanced ? 520 : 480
+            advanced ? 590 : 500
         case .torrent:
             300
         }
@@ -134,12 +138,14 @@ private struct SheetFormContent: View {
     let onDownload: (
         _ url: String, _ fileName: String, _ saveDirectory: String,
         _ connections: Int, _ headers: [String: String]?,
-        _ proxyURL: String?, _ proxyAlias: String?
+        _ proxyURL: String?, _ proxyAlias: String?,
+        _ minSplitSize: Int?, _ pieceSelectionAlgorithm: String?
     ) -> Void
 
     let onBatchDownload: (
         _ urls: [String], _ saveDirectory: String,
-        _ connections: Int, _ proxyURL: String?, _ proxyAlias: String?
+        _ connections: Int, _ proxyURL: String?, _ proxyAlias: String?,
+        _ minSplitSize: Int?, _ pieceSelectionAlgorithm: String?
     ) -> Void
 
     private var batchValidURLs: [String] {
@@ -157,6 +163,7 @@ private struct SheetFormContent: View {
                     fileInfoSection
                 }
                 saveDirectorySection
+                connectionSection
                 proxySection
                 advancedSection
             }
@@ -352,6 +359,23 @@ private struct SheetFormContent: View {
         }
     }
 
+    // MARK: - Connection Count
+
+    private var connectionSection: some View {
+        HStack {
+            Text(String(localized: "连接数"))
+                .foregroundStyle(.secondary)
+            Spacer()
+            Picker("", selection: $vm.connectionCount) {
+                ForEach([1, 2, 4, 8, 16, 32], id: \.self) { n in
+                    Text("\(n)").tag(n)
+                }
+            }
+            .labelsHidden()
+            .frame(width: 80)
+        }
+    }
+
     // MARK: - Advanced Options
 
     private var advancedSection: some View {
@@ -378,21 +402,44 @@ private struct SheetFormContent: View {
             .buttonStyle(.plain)
 
             if vm.showAdvancedOptions {
-                HStack {
-                    Text(String(localized: "连接数"))
-                    Spacer()
-                    Picker("", selection: $vm.connectionCount) {
-                        ForEach([1, 2, 4, 8, 16, 32], id: \.self) { n in
-                            Text("\(n)").tag(n)
+                VStack(spacing: 10) {
+                    HStack {
+                        Text(String(localized: "最小分片大小"))
+                        Spacer()
+                        Picker("", selection: $vm.minSplitSize) {
+                            ForEach([1, 2, 4, 8, 16, 20, 32, 64, 128, 256, 512, 1024], id: \.self) { n in
+                                Text("\(n) MB").tag(n)
+                            }
                         }
+                        .labelsHidden()
+                        .frame(width: 100)
                     }
-                    .labelsHidden()
-                    .frame(width: 80)
+                    .help(String(localized: "文件不会被分割为小于此值两倍的分片。较小的值可以利用更多连接，较大的值可以减少连接开销。范围：1–1024 MB"))
+
+                    HStack {
+                        Text(String(localized: "分片选择算法"))
+                        Spacer()
+                        Picker("", selection: pieceAlgorithmBinding) {
+                            ForEach(PieceSelectionAlgorithm.allCases, id: \.self) { algo in
+                                Text(algo.displayName).tag(algo)
+                            }
+                        }
+                        .labelsHidden()
+                        .frame(width: 100)
+                    }
+                    .help(String(localized: "控制下载时分片的选取顺序。「顺序」和「几何」模式适合边下边播视频"))
                 }
                 .padding(.leading, 20)
                 .transition(.opacity.combined(with: .offset(y: -8)))
             }
         }
+    }
+
+    private var pieceAlgorithmBinding: Binding<PieceSelectionAlgorithm> {
+        Binding(
+            get: { PieceSelectionAlgorithm(rawValue: vm.pieceSelectionAlgorithm) ?? .default },
+            set: { vm.pieceSelectionAlgorithm = $0.rawValue }
+        )
     }
 
     // MARK: - Footer
@@ -409,7 +456,8 @@ private struct SheetFormContent: View {
                     onDownload(
                         vm.urlString, vm.fileName, vm.saveDirectory,
                         vm.connectionCount, vm.parsedHeaders(),
-                        proxy?.url, proxy?.alias
+                        proxy?.url, proxy?.alias,
+                        vm.minSplitSize, vm.pieceSelectionAlgorithm
                     )
                     dismiss()
                 }
@@ -421,7 +469,8 @@ private struct SheetFormContent: View {
                     let proxy = vm.proxyConfigs.first { $0.id == vm.selectedProxyID }
                     onBatchDownload(
                         batchValidURLs, vm.saveDirectory, vm.connectionCount,
-                        proxy?.url, proxy?.alias
+                        proxy?.url, proxy?.alias,
+                        vm.minSplitSize, vm.pieceSelectionAlgorithm
                     )
                     dismiss()
                 }

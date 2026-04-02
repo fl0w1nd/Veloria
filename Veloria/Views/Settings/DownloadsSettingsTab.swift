@@ -41,6 +41,46 @@ struct DownloadsSettingsTab: View {
                     }
                 }
 
+                Section(String(localized: "分片")) {
+                    HStack {
+                        Text(String(localized: "最小分片大小"))
+                        Spacer()
+                        Picker("", selection: bindable(settings, \.minSplitSize)) {
+                            ForEach([1, 2, 4, 8, 16, 20, 32, 64, 128, 256, 512, 1024], id: \.self) { n in
+                                Text("\(n) MB").tag(n)
+                            }
+                        }
+                        .frame(width: 120)
+                        .onChange(of: settings.minSplitSize) {
+                            Task {
+                                await coordinator.applySettingsChange([
+                                    "min-split-size": "\(settings.minSplitSize)M"
+                                ])
+                            }
+                        }
+                    }
+                    .help(String(localized: "文件不会被分割为小于此值两倍的分片。较小的值可以利用更多连接，较大的值可以减少连接开销。范围：1–1024 MB"))
+
+                    HStack {
+                        Text(String(localized: "分片选择算法"))
+                        Spacer()
+                        Picker("", selection: pieceAlgorithmBinding(settings)) {
+                            ForEach(PieceSelectionAlgorithm.allCases, id: \.self) { algo in
+                                Text(algo.displayName).tag(algo)
+                            }
+                        }
+                        .frame(width: 120)
+                        .onChange(of: settings.pieceSelectionAlgorithm) {
+                            Task {
+                                await coordinator.applySettingsChange([
+                                    "stream-piece-selector": settings.pieceSelectionAlgorithm
+                                ])
+                            }
+                        }
+                    }
+                    .help(String(localized: "控制下载时分片的选取顺序。「顺序」和「几何」模式适合边下边播视频"))
+                }
+
                 Section(String(localized: "重试")) {
                     HStack {
                         Text(String(localized: "失败自动重试次数"))
@@ -65,6 +105,13 @@ struct DownloadsSettingsTab: View {
         Binding(
             get: { settings[keyPath: keyPath] },
             set: { settings[keyPath: keyPath] = $0 }
+        )
+    }
+
+    private func pieceAlgorithmBinding(_ settings: AppSettings) -> Binding<PieceSelectionAlgorithm> {
+        Binding(
+            get: { PieceSelectionAlgorithm(rawValue: settings.pieceSelectionAlgorithm) ?? .default },
+            set: { settings.pieceSelectionAlgorithm = $0.rawValue }
         )
     }
 }

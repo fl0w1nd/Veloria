@@ -68,6 +68,12 @@ final class DownloadItem {
     /// The actual proxy URL used for this task.
     var activeProxyURL: String?
 
+    /// Per-task minimum split size in MB, nil = follow global setting.
+    var minSplitSize: Int?
+
+    /// Per-task piece selection algorithm raw value, nil = follow global setting.
+    var pieceSelectionAlgorithm: String?
+
     var status: DownloadStatus {
         get { DownloadStatus(rawValue: statusRawValue) ?? .pending }
         set { statusRawValue = newValue.rawValue }
@@ -88,7 +94,9 @@ final class DownloadItem {
         mimeType: String? = nil,
         customHeaders: String? = nil,
         activeProxyAlias: String? = nil,
-        activeProxyURL: String? = nil
+        activeProxyURL: String? = nil,
+        minSplitSize: Int? = nil,
+        pieceSelectionAlgorithm: String? = nil
     ) {
         self.id = UUID()
         self.url = url
@@ -106,6 +114,8 @@ final class DownloadItem {
         self.customHeaders = customHeaders
         self.activeProxyAlias = activeProxyAlias
         self.activeProxyURL = activeProxyURL
+        self.minSplitSize = minSplitSize
+        self.pieceSelectionAlgorithm = pieceSelectionAlgorithm
         self.domain = Self.extractDomain(from: url)
     }
 

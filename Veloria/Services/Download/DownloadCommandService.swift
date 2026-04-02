@@ -49,7 +49,9 @@ final class DownloadCommandService {
         connectionCount: Int = 8,
         customHeaders: [String: String]? = nil,
         proxyURL: String? = nil,
-        proxyAlias: String? = nil
+        proxyAlias: String? = nil,
+        minSplitSize: Int? = nil,
+        pieceSelectionAlgorithm: String? = nil
     ) async throws -> TaskRuntimeState {
         var options: [String: String] = [
             "dir": saveDirectory,
@@ -57,6 +59,13 @@ final class DownloadCommandService {
             "split": String(connectionCount),
             "max-connection-per-server": String(connectionCount),
         ]
+
+        if let minSplitSize {
+            options["min-split-size"] = "\(minSplitSize)M"
+        }
+        if let pieceSelectionAlgorithm {
+            options["stream-piece-selector"] = pieceSelectionAlgorithm
+        }
 
         if let headers = customHeaders {
             let headerStrings = headers.map { "\($0.key): \($0.value)" }
@@ -82,7 +91,9 @@ final class DownloadCommandService {
                 try? String(data: JSONEncoder().encode($0), encoding: .utf8)
             },
             activeProxyAlias: proxyAlias,
-            activeProxyURL: proxyURL
+            activeProxyURL: proxyURL,
+            minSplitSize: minSplitSize,
+            pieceSelectionAlgorithm: pieceSelectionAlgorithm
         )
         item.aria2Gid = gid
         item.status = .downloading
@@ -226,6 +237,12 @@ final class DownloadCommandService {
             "split": String(task.connectionCount),
             "max-connection-per-server": String(task.connectionCount),
         ]
+        if let minSplitSize = task.minSplitSize {
+            options["min-split-size"] = "\(minSplitSize)M"
+        }
+        if let pieceSelector = task.pieceSelectionAlgorithm {
+            options["stream-piece-selector"] = pieceSelector
+        }
         if let proxy = task.activeProxyURL, !proxy.isEmpty {
             options["all-proxy"] = proxy
         }

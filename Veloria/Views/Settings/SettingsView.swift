@@ -61,7 +61,7 @@ private enum SettingsTab: Hashable {
     var preferredHeight: CGFloat {
         switch self {
         case .general: 420
-        case .downloads: 300
+        case .downloads: 390
         case .speed: 460
         case .advanced: 300
         case .proxy: 420

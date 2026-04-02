@@ -11,6 +11,8 @@ struct Aria2Config: Sendable {
     var proxy: String? = nil
     var userAgent: String = "Veloria/1.0"
     var sessionFilePath: String? = nil
+    var minSplitSize: Int = 4
+    var pieceSelectionAlgorithm: String = "default"
 }
 
 /// Manages the lifecycle of the embedded aria2c daemon process.
@@ -149,8 +151,9 @@ actor Aria2ProcessManager {
             "--auto-file-renaming=true",
             "--max-concurrent-downloads=\(config.maxConcurrentDownloads)",
             "--max-connection-per-server=\(config.maxConnectionPerServer)",
-            "--min-split-size=1M",
+            "--min-split-size=\(config.minSplitSize)M",
             "--split=\(config.maxConnectionPerServer)",
+            "--stream-piece-selector=\(config.pieceSelectionAlgorithm)",
             "--continue=true",
             "--allow-overwrite=false",
             "--auto-save-interval=10",
