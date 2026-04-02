@@ -23,6 +23,9 @@ protocol Aria2RPCClientProtocol: Sendable {
     /// Clean up internal metadata for a completed/removed download.
     func removeDownloadResult(gid: String) async throws
 
+    /// Purge all completed/failed/removed download records.
+    func purgeDownloadResult() async throws
+
     /// Pause a download.
     func pause(gid: String) async throws -> String
 

@@ -155,20 +155,31 @@ final class DownloadCommandService {
         let task = runtimeStore.task(for: id)
 
         if let gid = task?.aria2Gid {
-            do {
-                _ = try await rpcClient.forceRemove(gid: gid)
+            if shouldForceRemove(task?.status) {
                 do {
-                    try await rpcClient.removeDownloadResult(gid: gid)
-                } catch {
-                    debugLog("removeDownload cleanup failed for \(gid): \(error)")
+                    _ = try await rpcClient.forceRemove(gid: gid)
+                } catch let error as Aria2Error where error.isGidNotFound {
+                    debugLog("removeDownload: active GID already gone, falling back to history cleanup — \(error)")
                 }
-            } catch let error as Aria2Error where error.isGidNotFound {
-                debugLog("removeDownload: GID already gone — \(error)")
             }
+
+            try await removeDownloadResultIfPresent(gid: gid)
         }
 
         runtimeStore.remove(id: id)
         try repository.delete(id: id, deleteFile: deleteFile)
+    }
+
+    /// Purge all completed and failed history records from aria2 and local persistence.
+    func purgeHistory() async throws {
+        try await rpcClient.purgeDownloadResult()
+
+        let historyItems = try repository.fetchHistoryItems()
+        let historyIDs = historyItems.map(\.id)
+        try repository.delete(historyItems, deleteFile: false)
+        for id in historyIDs {
+            runtimeStore.remove(id: id)
+        }
     }
 
     // MARK: - Retry
@@ -268,6 +279,24 @@ final class DownloadCommandService {
             try await rpcClient.removeDownloadResult(gid: gid)
         } catch {
             debugLog("addDownload rollback cleanup failed for \(fileName) [\(gid)]: \(error)")
+        }
+    }
+
+    private func shouldForceRemove(_ status: DownloadStatus?) -> Bool {
+        guard let status else { return true }
+        switch status {
+        case .completed, .failed:
+            return false
+        case .pending, .downloading, .paused, .queued:
+            return true
+        }
+    }
+
+    private func removeDownloadResultIfPresent(gid: String) async throws {
+        do {
+            try await rpcClient.removeDownloadResult(gid: gid)
+        } catch let error as Aria2Error where error.isGidNotFound {
+            debugLog("removeDownloadResult: GID already gone — \(error)")
         }
     }
 

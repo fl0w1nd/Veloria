@@ -18,6 +18,8 @@ struct DownloadListView: View {
     @State private var errorMessage: String?
     @State private var pendingDeleteItems: [TaskRuntimeState] = []
     @State private var showDeleteConfirmation = false
+    @State private var deleteFilesOnDelete = false
+    @State private var showPurgeHistoryConfirmation = false
 
     private var filteredItems: [TaskRuntimeState] {
         var items = runtimeStore.sortedTasks
@@ -79,23 +81,23 @@ struct DownloadListView: View {
         } message: {
             if let errorMessage { Text(errorMessage) }
         }
-        .confirmationDialog(
-            String(localized: "确认删除"),
+        .sheet(
             isPresented: $showDeleteConfirmation,
+            onDismiss: resetDeleteRequest
+        ) {
+            deleteConfirmationSheet
+        }
+        .confirmationDialog(
+            String(localized: "确认删除全部历史记录"),
+            isPresented: $showPurgeHistoryConfirmation,
             titleVisibility: .visible
         ) {
-            Button(String(localized: "仅删除记录"), role: .destructive) {
-                performDelete(deleteFile: false)
+            Button(String(localized: "删除全部历史记录"), role: .destructive) {
+                purgeHistory()
             }
-            Button(String(localized: "删除记录和文件"), role: .destructive) {
-                performDelete(deleteFile: true)
-            }
-            Button(String(localized: "取消"), role: .cancel) {
-                pendingDeleteItems.removeAll()
-            }
+            Button(String(localized: "取消"), role: .cancel) {}
         } message: {
-            let count = pendingDeleteItems.count
-            Text(String(localized: "将删除 \(count) 项下载记录，此操作不可撤销。"))
+            Text(String(localized: "将删除所有已完成和失败的下载记录，不会删除文件。"))
         }
     }
 
@@ -209,12 +211,13 @@ struct DownloadListView: View {
     private func requestDelete(_ items: [TaskRuntimeState]) {
         guard !items.isEmpty else { return }
         pendingDeleteItems = items
+        deleteFilesOnDelete = false
         showDeleteConfirmation = true
     }
 
     private func performDelete(deleteFile: Bool) {
         let items = pendingDeleteItems
-        pendingDeleteItems.removeAll()
+        resetDeleteRequest()
         selectedItems.subtract(items.map(\.id))
         Task {
             for item in items {
@@ -228,6 +231,11 @@ struct DownloadListView: View {
                 }
             }
         }
+    }
+
+    private func resetDeleteRequest() {
+        pendingDeleteItems.removeAll()
+        deleteFilesOnDelete = false
     }
 
     // MARK: - Keyboard Actions
@@ -302,6 +310,38 @@ struct DownloadListView: View {
         runtimeStore.tasks.values.contains { $0.status == .paused }
     }
 
+    private var hasHistoryRecords: Bool {
+        runtimeStore.tasks.values.contains { $0.status == .completed || $0.status == .failed }
+    }
+
+    private var deleteConfirmationSheet: some View {
+        VStack(alignment: .leading, spacing: 16) {
+            Text(String(localized: "确认删除"))
+                .font(.headline)
+
+            Text(String(localized: "将删除 \(pendingDeleteItems.count) 项下载记录，此操作不可撤销。"))
+                .foregroundStyle(.secondary)
+
+            Toggle(String(localized: "同时删除文件"), isOn: $deleteFilesOnDelete)
+
+            HStack {
+                Spacer()
+
+                Button(String(localized: "取消"), role: .cancel) {
+                    showDeleteConfirmation = false
+                }
+
+                Button(String(localized: "删除"), role: .destructive) {
+                    performDelete(deleteFile: deleteFilesOnDelete)
+                    showDeleteConfirmation = false
+                }
+                .keyboardShortcut(.defaultAction)
+            }
+        }
+        .padding(20)
+        .frame(minWidth: 360)
+    }
+
     @ToolbarContentBuilder
     private var toolbarContent: some ToolbarContent {
         ToolbarItemGroup(placement: .navigation) {
@@ -368,6 +408,14 @@ struct DownloadListView: View {
             }
             .help(String(localized: "删除选中项"))
             .disabled(visibleSelectedItems.isEmpty)
+
+            Button(role: .destructive) {
+                showPurgeHistoryConfirmation = true
+            } label: {
+                Label(String(localized: "删除全部历史记录"), systemImage: "clock.arrow.circlepath")
+            }
+            .help(String(localized: "删除全部已完成和失败记录"))
+            .disabled(!hasHistoryRecords)
         }
     }
 
@@ -387,6 +435,26 @@ struct DownloadListView: View {
         for item in resumableSelected {
             do {
                 try await commandService.resumeDownload(id: item.id)
+            } catch {
+                errorMessage = error.localizedDescription
+            }
+        }
+    }
+
+    private func purgeHistory() {
+        let purgedIDs = Set(
+            runtimeStore.tasks.values
+                .filter { $0.status == .completed || $0.status == .failed }
+                .map(\.id)
+        )
+
+        Task {
+            do {
+                try await commandService.purgeHistory()
+                selectedItems.subtract(purgedIDs)
+                if selectedItems.isEmpty {
+                    onBackgroundClick()
+                }
             } catch {
                 errorMessage = error.localizedDescription
             }

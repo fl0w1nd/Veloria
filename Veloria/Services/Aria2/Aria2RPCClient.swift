@@ -71,6 +71,13 @@ final class Aria2RPCClient: Aria2RPCClientProtocol, Sendable {
         )
     }
 
+    func purgeDownloadResult() async throws {
+        let _: String = try await call(
+            method: "aria2.purgeDownloadResult",
+            params: []
+        )
+    }
+
     func pause(gid: String) async throws -> String {
         try await call(method: "aria2.pause", params: [.string(gid)])
     }

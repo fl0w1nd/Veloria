@@ -58,6 +58,16 @@ class DownloadRepository {
         return try modelContext.fetch(descriptor)
     }
 
+    /// Fetch all completed and failed items for history cleanup.
+    func fetchHistoryItems() throws -> [DownloadItem] {
+        let descriptor = FetchDescriptor<DownloadItem>(
+            predicate: #Predicate {
+                $0.statusRawValue == "completed" || $0.statusRawValue == "failed"
+            }
+        )
+        return try modelContext.fetch(descriptor)
+    }
+
     /// Fetch pending items that have no aria2 GID (orphans).
     func fetchOrphanedPendingItems() throws -> [DownloadItem] {
         let descriptor = FetchDescriptor<DownloadItem>(
@@ -108,6 +118,21 @@ class DownloadRepository {
     func delete(id: UUID, deleteFile: Bool) throws {
         guard let item = try fetchItem(id: id) else { return }
         try delete(item, deleteFile: deleteFile)
+    }
+
+    /// Delete multiple items in one save pass.
+    func delete(_ items: [DownloadItem], deleteFile: Bool) throws {
+        for item in items {
+            if deleteFile {
+                let fm = FileManager.default
+                let filePath = (item.saveDirectory as NSString)
+                    .appendingPathComponent(item.fileName)
+                try? fm.removeItem(atPath: filePath)
+                try? fm.removeItem(atPath: filePath + ".aria2")
+            }
+            modelContext.delete(item)
+        }
+        try modelContext.save()
     }
 
     /// Save pending changes.

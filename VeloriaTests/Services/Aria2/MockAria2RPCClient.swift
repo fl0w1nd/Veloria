@@ -26,6 +26,7 @@ final class MockAria2RPCClient: Aria2RPCClientProtocol, @unchecked Sendable {
     var addUriError: Error?
     var forceRemoveError: Error?
     var removeDownloadResultError: Error?
+    var purgeDownloadResultError: Error?
     var pauseHandler: (@Sendable (String) async throws -> String)?
     var unpauseHandler: (@Sendable (String) async throws -> String)?
     var getFilesHandler: (@Sendable (String) async throws -> [Aria2File])?
@@ -66,6 +67,12 @@ final class MockAria2RPCClient: Aria2RPCClientProtocol, @unchecked Sendable {
     func removeDownloadResult(gid: String) async throws {
         callLog.append("removeDownloadResult")
         if let error = removeDownloadResultError { throw error }
+        if let error = shouldThrow { throw error }
+    }
+
+    func purgeDownloadResult() async throws {
+        callLog.append("purgeDownloadResult")
+        if let error = purgeDownloadResultError { throw error }
         if let error = shouldThrow { throw error }
     }
 
