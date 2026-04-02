@@ -76,7 +76,6 @@
 		E305D7A98E12F8E05139820F /* AboutSettingsTab.swift in Sources */ = {isa = PBXBuildFile; fileRef = 85A2628CB611D413B8EE4F11 /* AboutSettingsTab.swift */; };
 		E3FC9D28B3EB2FC2963097B6 /* Aria2ProcessManagerTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 9F9481A06967BCF1F1424801 /* Aria2ProcessManagerTests.swift */; };
 		E41A61D61FD041C1735083D9 /* DownloadRepository.swift in Sources */ = {isa = PBXBuildFile; fileRef = 8B6E8003D342242985060926 /* DownloadRepository.swift */; };
-		E598281E7276B5C9FE7818D9 /* BatchAddSheet.swift in Sources */ = {isa = PBXBuildFile; fileRef = A55BA8848F3A203F979A274F /* BatchAddSheet.swift */; };
 		EAA8CABF8C51988E5E92CDBB /* FileTypeIcon.swift in Sources */ = {isa = PBXBuildFile; fileRef = A3DAAA7AF0FEA346131D63F9 /* FileTypeIcon.swift */; };
 		EFA8FF447E6F6CE6D1D5C253 /* CategoryManagerTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = F4C5D375C2C46D757C5AD42B /* CategoryManagerTests.swift */; };
 		EFE0911235159AE4381AE30F /* DownloadStatusBadge.swift in Sources */ = {isa = PBXBuildFile; fileRef = D2CDB606ADEB4D0C2E95A341 /* DownloadStatusBadge.swift */; };
@@ -152,7 +151,6 @@
 		A0E05A54E9D8680BD9721289 /* StatusBarView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = StatusBarView.swift; sourceTree = "<group>"; };
 		A1941ED255614B4754F2A084 /* Aria2Error.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Aria2Error.swift; sourceTree = "<group>"; };
 		A3DAAA7AF0FEA346131D63F9 /* FileTypeIcon.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = FileTypeIcon.swift; sourceTree = "<group>"; };
-		A55BA8848F3A203F979A274F /* BatchAddSheet.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = BatchAddSheet.swift; sourceTree = "<group>"; };
 		A5AF2A3AA0F507F81F941F49 /* SpeedPreset.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SpeedPreset.swift; sourceTree = "<group>"; };
 		AA9F4E9BB4AB64AF0AEE2328 /* MockAria2RPCClient.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MockAria2RPCClient.swift; sourceTree = "<group>"; };
 		AC16101854B9B62A31112972 /* EngineSessionCoordinatorTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = EngineSessionCoordinatorTests.swift; sourceTree = "<group>"; };
@@ -195,9 +193,17 @@
 			path = Services;
 			sourceTree = "<group>";
 		};
+		13AD478441FA10CFE1501601 /* App */ = {
+			isa = PBXGroup;
+			children = (
+			);
+			path = App;
+			sourceTree = "<group>";
+		};
 		148FC1719A5BEDDE3667AEB8 /* VeloriaTests */ = {
 			isa = PBXGroup;
 			children = (
+				13AD478441FA10CFE1501601 /* App */,
 				6DC61CF9DBB74C52BBB54449 /* Models */,
 				098433FE95CB35EBF9244E90 /* Services */,
 				4D7A784E777F792373ACB37F /* ViewModels */,
@@ -209,7 +215,6 @@
 			isa = PBXGroup;
 			children = (
 				2A5DA871DCD8E7CA6F3BA419 /* AddDownloadSheet.swift */,
-				A55BA8848F3A203F979A274F /* BatchAddSheet.swift */,
 				2565391502127565F48F2010 /* DownloadListHeaderView.swift */,
 				E5FACE7F4C8956985D646CFA /* DownloadListView.swift */,
 				0A1AA4E894C3748091C3D6D7 /* SidebarView.swift */,
@@ -630,7 +635,6 @@
 				1E4F7BF4D74EDC07D53E058A /* Aria2RPCClientProtocol.swift in Sources */,
 				A38296A63AECE1E368376A9B /* Aria2RPCTransportProtocol.swift in Sources */,
 				F214513F98C244BCFB6CC446 /* Aria2StatusPoller.swift in Sources */,
-				E598281E7276B5C9FE7818D9 /* BatchAddSheet.swift in Sources */,
 				A1847691929EC8497E1AD700 /* BitfieldParser.swift in Sources */,
 				81BA38A86D91C061252A742B /* ByteCountFormatter+Extensions.swift in Sources */,
 				1141A6B08FA5A3D81BD76019 /* CategoryManager.swift in Sources */,

@@ -32,7 +32,7 @@
     "http://user:pass@127.0.0.1:7890" : {
 
     },
-    "https://" : {
+    "https://example.com/file.zip" : {
 
     },
     "https://example.com/file1.zip\nhttps://example.com/file2.zip" : {

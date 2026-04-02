@@ -118,14 +118,14 @@ struct VeloriaApp: App {
             CommandGroup(after: .newItem) {
                 Button(String(localized: "添加链接…")) {
                     NotificationCenter.default.post(
-                        name: .addURLRequested, object: nil
+                        .addDownloadSheetRequest(mode: .link)
                     )
                 }
                 .keyboardShortcut("n", modifiers: [.command])
 
                 Button(String(localized: "批量添加…")) {
                     NotificationCenter.default.post(
-                        name: .batchAddRequested, object: nil
+                        .addDownloadSheetRequest(mode: .batch)
                     )
                 }
                 .keyboardShortcut("n", modifiers: [.command, .shift])
@@ -200,8 +200,54 @@ struct VeloriaApp: App {
 // MARK: - Notification Names
 
 extension Notification.Name {
-    static let addURLRequested = Notification.Name("com.veloria.addURLRequested")
-    static let batchAddRequested = Notification.Name("com.veloria.batchAddRequested")
+    static let addDownloadSheetRequested = Notification.Name("com.veloria.addDownloadSheetRequested")
     static let toggleFlowPanel = Notification.Name("com.veloria.toggleFlowPanel")
     static let dockIconVisibilityChanged = Notification.Name("com.veloria.dockIconVisibilityChanged")
+}
+
+/// Selectable modes inside the unified add-download sheet.
+enum AddDownloadSheetMode: String, CaseIterable, Identifiable, Sendable {
+    case link
+    case batch
+    case torrent
+
+    var id: String { rawValue }
+
+    var title: String {
+        switch self {
+        case .link:
+            String(localized: "链接下载")
+        case .batch:
+            String(localized: "批量添加")
+        case .torrent:
+            String(localized: "BT 下载")
+        }
+    }
+
+    var systemImage: String {
+        switch self {
+        case .link:
+            "link"
+        case .batch:
+            "list.bullet.rectangle"
+        case .torrent:
+            "waveform.badge.magnifyingglass"
+        }
+    }
+
+    /// Modes currently available in the UI. Future download types plug in here.
+    static var supportedModes: [AddDownloadSheetMode] {
+        [.link, .batch]
+    }
+}
+
+extension Notification {
+    static func addDownloadSheetRequest(mode: AddDownloadSheetMode) -> Notification {
+        Notification(name: .addDownloadSheetRequested, object: mode.rawValue)
+    }
+
+    var addDownloadSheetMode: AddDownloadSheetMode? {
+        guard let rawValue = object as? String else { return nil }
+        return AddDownloadSheetMode(rawValue: rawValue)
+    }
 }

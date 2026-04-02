@@ -1,70 +1,81 @@
 import SwiftUI
 
-/// Sheet for adding a new download URL.
+/// Unified sheet for adding downloads.
+/// Link and batch are input-mode variants of URL download (toggled inline),
+/// NOT top-level peers — keeping the top level free for future distinct types like BT.
 struct AddDownloadSheet: View {
-    @Environment(\.dismiss) private var dismiss
     @Environment(\.modelContext) private var modelContext
+    @State private var inputMode: AddDownloadSheetMode
     @State private var vm: AddDownloadViewModel?
+    @State private var batchURLText = ""
 
-    var onDownload: (
-        _ url: String,
-        _ fileName: String,
-        _ saveDirectory: String,
-        _ connections: Int,
-        _ headers: [String: String]?,
-        _ proxyURL: String?,
-        _ proxyAlias: String?
+    private let onDownload: (
+        _ url: String, _ fileName: String, _ saveDirectory: String,
+        _ connections: Int, _ headers: [String: String]?,
+        _ proxyURL: String?, _ proxyAlias: String?
     ) -> Void
 
-    var body: some View {
-        if let vm {
-            SheetBody(vm: vm, onDownload: onDownload)
-        } else {
-            ProgressView()
-                .frame(width: 520, height: 200)
-                .task { loadViewModel() }
+    private let onBatchDownload: (
+        _ urls: [String], _ saveDirectory: String,
+        _ connections: Int, _ proxyURL: String?, _ proxyAlias: String?
+    ) -> Void
+
+    init(
+        initialMode: AddDownloadSheetMode = .link,
+        onDownload: @escaping (
+            _ url: String, _ fileName: String, _ saveDirectory: String,
+            _ connections: Int, _ headers: [String: String]?,
+            _ proxyURL: String?, _ proxyAlias: String?
+        ) -> Void,
+        onBatchDownload: @escaping (
+            _ urls: [String], _ saveDirectory: String,
+            _ connections: Int, _ proxyURL: String?, _ proxyAlias: String?
+        ) -> Void
+    ) {
+        let resolved = AddDownloadSheetMode.supportedModes.contains(initialMode)
+            ? initialMode : .link
+        _inputMode = State(initialValue: resolved)
+        self.onDownload = onDownload
+        self.onBatchDownload = onBatchDownload
+    }
+
+    private var sheetHeight: CGFloat {
+        let advanced = vm?.showAdvancedOptions ?? false
+        return switch inputMode {
+        case .link:
+            advanced ? 440 : 400
+        case .batch:
+            advanced ? 520 : 480
+        case .torrent:
+            300
         }
     }
-
-    private func loadViewModel() {
-        let settings = try? AppSettings.current(in: modelContext)
-        let viewModel = AddDownloadViewModel(settings: settings)
-        viewModel.checkClipboard()
-        vm = viewModel
-    }
-}
-
-// MARK: - Sheet Body
-
-private struct SheetBody: View {
-    @Environment(\.dismiss) private var dismiss
-    @Bindable var vm: AddDownloadViewModel
-
-    var onDownload: (
-        _ url: String,
-        _ fileName: String,
-        _ saveDirectory: String,
-        _ connections: Int,
-        _ headers: [String: String]?,
-        _ proxyURL: String?,
-        _ proxyAlias: String?
-    ) -> Void
 
     var body: some View {
         VStack(spacing: 0) {
-            header
+            sheetHeader
             Divider()
-            formContent
-            Divider()
-            footer
+            if let vm {
+                SheetFormContent(
+                    vm: vm,
+                    inputMode: $inputMode,
+                    batchURLText: $batchURLText,
+                    onDownload: onDownload,
+                    onBatchDownload: onBatchDownload
+                )
+            } else {
+                ProgressView()
+                    .frame(maxWidth: .infinity, maxHeight: .infinity)
+            }
         }
-        .frame(width: 520)
-        .fixedSize(horizontal: false, vertical: true)
+        .frame(width: 580, height: sheetHeight)
+        .animation(.spring(response: 0.35, dampingFraction: 0.9), value: sheetHeight)
+        .task { loadViewModel() }
     }
 
     // MARK: - Header
 
-    private var header: some View {
+    private var sheetHeader: some View {
         HStack(spacing: 10) {
             Image(systemName: "arrow.down.circle.fill")
                 .font(.title)
@@ -83,138 +94,305 @@ private struct SheetBody: View {
         .padding()
     }
 
-    // MARK: - Form
+    // MARK: - Init
 
-    private var formContent: some View {
-        Form {
-            Section {
-                HStack {
-                    TextField(
-                        String(localized: "下载链接"),
-                        text: $vm.urlString,
-                        prompt: Text("https://")
-                    )
-                    .textFieldStyle(.roundedBorder)
-                    .onSubmit { vm.onURLChanged() }
-                    .onChange(of: vm.urlString) { vm.onURLChanged() }
+    private func loadViewModel() {
+        guard vm == nil else { return }
+        let settings = try? AppSettings.current(in: modelContext)
+        let viewModel = AddDownloadViewModel(settings: settings)
 
-                    Button {
-                        if let url = URLMetadataService.clipboardURL() {
-                            vm.urlString = url
-                            vm.onURLChanged()
+        if inputMode == .link {
+            viewModel.checkClipboard()
+        } else {
+            checkBatchClipboard()
+        }
+
+        vm = viewModel
+    }
+
+    private func checkBatchClipboard() {
+        guard let clipboard = NSPasteboard.general.string(forType: .string) else { return }
+        let lines = clipboard.split(separator: "\n")
+            .map { $0.trimmingCharacters(in: .whitespaces) }
+        if lines.count > 1,
+           lines.allSatisfy({ URLMetadataService.isValidURL($0) })
+        {
+            batchURLText = lines.joined(separator: "\n")
+        }
+    }
+}
+
+// MARK: - Sheet Form Content
+
+/// Inner form that owns a non-optional, bindable ViewModel.
+private struct SheetFormContent: View {
+    @Environment(\.dismiss) private var dismiss
+    @Bindable var vm: AddDownloadViewModel
+    @Binding var inputMode: AddDownloadSheetMode
+    @Binding var batchURLText: String
+
+    let onDownload: (
+        _ url: String, _ fileName: String, _ saveDirectory: String,
+        _ connections: Int, _ headers: [String: String]?,
+        _ proxyURL: String?, _ proxyAlias: String?
+    ) -> Void
+
+    let onBatchDownload: (
+        _ urls: [String], _ saveDirectory: String,
+        _ connections: Int, _ proxyURL: String?, _ proxyAlias: String?
+    ) -> Void
+
+    private var batchValidURLs: [String] {
+        batchURLText
+            .split(separator: "\n")
+            .map { $0.trimmingCharacters(in: .whitespaces) }
+            .filter { URLMetadataService.isValidURL($0) }
+    }
+
+    var body: some View {
+        VStack(spacing: 0) {
+            VStack(alignment: .leading, spacing: 16) {
+                urlInputSection
+                if inputMode == .link {
+                    fileInfoSection
+                }
+                saveDirectorySection
+                proxySection
+                advancedSection
+            }
+            .padding(.horizontal, 20)
+            .padding(.vertical, 16)
+            .animation(.spring(response: 0.35, dampingFraction: 0.85), value: inputMode)
+
+            Spacer(minLength: 0)
+            Divider()
+            footer
+        }
+    }
+
+    // MARK: - URL Input
+
+    private var urlInputSection: some View {
+        VStack(alignment: .leading, spacing: 8) {
+            HStack {
+                Text(String(localized: "下载链接"))
+                    .font(.subheadline.weight(.medium))
+                    .foregroundStyle(.secondary)
+                Spacer()
+                Picker("", selection: Binding(
+                    get: { inputMode },
+                    set: { newValue in
+                        withAnimation(.spring(response: 0.35, dampingFraction: 0.85)) {
+                            inputMode = newValue
                         }
-                    } label: {
-                        Image(systemName: "doc.on.clipboard")
                     }
-                    .help(String(localized: "从剪贴板粘贴"))
-                    .buttonStyle(.borderless)
+                )) {
+                    Text(String(localized: "单个链接")).tag(AddDownloadSheetMode.link)
+                    Text(String(localized: "批量链接")).tag(AddDownloadSheetMode.batch)
                 }
-
-                if !vm.isValidURL && !vm.urlString.isEmpty {
-                    Label(
-                        String(localized: "请输入有效的 HTTP/HTTPS 链接"),
-                        systemImage: "exclamationmark.triangle.fill"
-                    )
-                    .font(.caption)
-                    .foregroundStyle(.red)
-                }
+                .pickerStyle(.segmented)
+                .labelsHidden()
+                .frame(width: 150)
             }
 
-            Section {
+            if inputMode == .link {
+                singleURLInput
+            } else {
+                batchURLInput
+            }
+        }
+    }
+
+    private var singleURLInput: some View {
+        VStack(alignment: .leading, spacing: 6) {
+            HStack(spacing: 8) {
                 TextField(
-                    String(localized: "文件名"),
-                    text: $vm.fileName,
-                    prompt: Text(String(localized: "自动检测"))
+                    String(localized: "下载链接"),
+                    text: $vm.urlString,
+                    prompt: Text("https://example.com/file.zip")
                 )
                 .textFieldStyle(.roundedBorder)
+                .onSubmit { vm.onURLChanged() }
+                .onChange(of: vm.urlString) { vm.onURLChanged() }
 
-                HStack {
+                Button {
+                    if let url = URLMetadataService.clipboardURL() {
+                        vm.urlString = url
+                        vm.onURLChanged()
+                    }
+                } label: {
+                    Image(systemName: "doc.on.clipboard")
+                }
+                .help(String(localized: "从剪贴板粘贴"))
+                .buttonStyle(.borderless)
+            }
+
+            if !vm.isValidURL && !vm.urlString.isEmpty {
+                Label(
+                    String(localized: "请输入有效的 HTTP/HTTPS 链接"),
+                    systemImage: "exclamationmark.triangle.fill"
+                )
+                .font(.caption)
+                .foregroundStyle(.red)
+            }
+        }
+    }
+
+    private var batchURLInput: some View {
+        VStack(alignment: .leading, spacing: 6) {
+            TextEditor(text: $batchURLText)
+                .font(.system(.body, design: .monospaced))
+                .scrollContentBackground(.hidden)
+                .padding(6)
+                .frame(height: 160)
+                .background(Color(.textBackgroundColor))
+                .clipShape(RoundedRectangle(cornerRadius: 6))
+                .overlay(
+                    RoundedRectangle(cornerRadius: 6)
+                        .stroke(.quaternary, lineWidth: 1)
+                )
+                .overlay(alignment: .topLeading) {
+                    if batchURLText.isEmpty {
+                        Text("https://example.com/file1.zip\nhttps://example.com/file2.zip")
+                            .font(.system(.body, design: .monospaced))
+                            .foregroundStyle(.quaternary)
+                            .padding(6)
+                            .allowsHitTesting(false)
+                    }
+                }
+
+            HStack {
+                if !batchValidURLs.isEmpty {
+                    Text(String(localized: "\(batchValidURLs.count) 个有效链接"))
+                        .font(.callout)
+                        .foregroundStyle(.blue)
+                        .monospacedDigit()
+                }
+                Spacer()
+                Button(String(localized: "从剪贴板粘贴")) {
+                    if let text = NSPasteboard.general.string(forType: .string) {
+                        batchURLText = batchURLText.isEmpty ? text : batchURLText + "\n" + text
+                    }
+                }
+                .buttonStyle(.borderless)
+                .font(.callout)
+            }
+        }
+    }
+
+    // MARK: - File Info (single mode only)
+
+    private var fileInfoSection: some View {
+        VStack(alignment: .leading, spacing: 6) {
+            Text(String(localized: "文件名"))
+                .font(.subheadline.weight(.medium))
+                .foregroundStyle(.secondary)
+
+            TextField(
+                String(localized: "文件名"),
+                text: $vm.fileName,
+                prompt: Text(String(localized: "自动检测"))
+            )
+            .textFieldStyle(.roundedBorder)
+
+            if vm.fileSizeText != nil || vm.mimeType != nil || vm.isFetchingMetadata {
+                HStack(spacing: 12) {
                     if let size = vm.fileSizeText {
                         Label(size, systemImage: "doc.fill")
                             .font(.caption)
                             .foregroundStyle(.secondary)
                     }
-
                     if let mime = vm.mimeType {
                         Label(mime, systemImage: "tag.fill")
                             .font(.caption)
                             .foregroundStyle(.secondary)
                     }
-
                     if vm.isFetchingMetadata {
                         ProgressView()
                             .controlSize(.small)
                     }
                 }
             }
+        }
+    }
 
-            Section {
-                HStack {
-                    Image(systemName: "folder.fill")
-                        .foregroundStyle(.blue)
-                    Text(abbreviatedPath(vm.saveDirectory))
-                        .lineLimit(1)
-                        .truncationMode(.middle)
-                        .foregroundStyle(.secondary)
+    // MARK: - Save Directory
 
-                    Spacer()
+    private var saveDirectorySection: some View {
+        HStack {
+            Image(systemName: "folder.fill")
+                .foregroundStyle(.blue)
+            Text(abbreviatedPath(vm.saveDirectory))
+                .lineLimit(1)
+                .truncationMode(.middle)
+                .foregroundStyle(.secondary)
+            Spacer()
+            Button(String(localized: "选择…")) { chooseDirectory() }
+        }
+    }
 
-                    Button(String(localized: "选择…")) {
-                        chooseDirectory()
-                    }
+    // MARK: - Proxy
+
+    private var proxySection: some View {
+        HStack {
+            Text(String(localized: "代理设置"))
+                .foregroundStyle(.secondary)
+            Spacer()
+            Picker("", selection: $vm.selectedProxyID) {
+                Text(String(localized: "不使用代理")).tag(UUID?.none)
+                Divider()
+                ForEach(vm.proxyConfigs) { proxy in
+                    let label = proxy.id == vm.globalProxyID
+                        ? "\(proxy.alias) (\(String(localized: "全局")))" : proxy.alias
+                    Text(label).tag(UUID?.some(proxy.id))
                 }
             }
+            .labelsHidden()
+            .fixedSize()
+        }
+    }
 
-            Section {
-                HStack {
-                    Text(String(localized: "代理设置"))
-                        .foregroundStyle(.secondary)
-                    Spacer()
-                    Picker("", selection: $vm.selectedProxyID) {
-                        Text(String(localized: "不使用代理")).tag(UUID?.none)
-                        Divider()
-                        ForEach(vm.proxyConfigs) { proxy in
-                            let text = proxy.id == vm.globalProxyID ? "\(proxy.alias) (全局)" : proxy.alias
-                            Text(text).tag(UUID?.some(proxy.id))
-                        }
-                    }
-                    .frame(width: 160)
+    // MARK: - Advanced Options
+
+    private var advancedSection: some View {
+        VStack(alignment: .leading, spacing: 12) {
+            Button {
+                withAnimation(.spring(response: 0.3, dampingFraction: 0.85)) {
+                    vm.showAdvancedOptions.toggle()
                 }
+            } label: {
+                HStack(spacing: 4) {
+                    Image(systemName: "chevron.right")
+                        .font(.caption.weight(.bold))
+                        .rotationEffect(.degrees(vm.showAdvancedOptions ? 90 : 0))
+                        .animation(
+                            .spring(response: 0.3, dampingFraction: 0.85),
+                            value: vm.showAdvancedOptions
+                        )
+                    Text(String(localized: "高级选项"))
+                        .font(.subheadline.weight(.medium))
+                }
+                .foregroundStyle(.secondary)
+                .contentShape(Rectangle())
             }
+            .buttonStyle(.plain)
 
-            Section {
-                DisclosureGroup(
-                    String(localized: "高级选项"),
-                    isExpanded: $vm.showAdvancedOptions
-                ) {
-                    HStack {
-                        Text(String(localized: "连接数"))
-                        Spacer()
-                        Picker("", selection: $vm.connectionCount) {
-                            ForEach([1, 2, 4, 8, 16, 32], id: \.self) { n in
-                                Text("\(n)").tag(n)
-                            }
+            if vm.showAdvancedOptions {
+                HStack {
+                    Text(String(localized: "连接数"))
+                    Spacer()
+                    Picker("", selection: $vm.connectionCount) {
+                        ForEach([1, 2, 4, 8, 16, 32], id: \.self) { n in
+                            Text("\(n)").tag(n)
                         }
-                        .frame(width: 80)
                     }
-
-                    VStack(alignment: .leading, spacing: 4) {
-                        Text(String(localized: "自定义请求头"))
-                            .font(.caption)
-                            .foregroundStyle(.secondary)
-                        TextEditor(text: $vm.customHeadersText)
-                            .font(.system(.caption, design: .monospaced))
-                            .frame(height: 60)
-                            .overlay(
-                                RoundedRectangle(cornerRadius: 4)
-                                    .stroke(.quaternary, lineWidth: 1)
-                            )
-                    }
+                    .labelsHidden()
+                    .frame(width: 80)
                 }
+                .padding(.leading, 20)
+                .transition(.opacity.combined(with: .offset(y: -8)))
             }
         }
-        .formStyle(.grouped)
-        .scrollDisabled(true)
     }
 
     // MARK: - Footer
@@ -222,27 +400,35 @@ private struct SheetBody: View {
     private var footer: some View {
         HStack {
             Spacer()
+            Button(String(localized: "取消")) { dismiss() }
+                .keyboardShortcut(.escape, modifiers: [])
 
-            Button(String(localized: "取消")) {
-                dismiss()
+            if inputMode == .link {
+                Button(String(localized: "下载")) {
+                    let proxy = vm.proxyConfigs.first { $0.id == vm.selectedProxyID }
+                    onDownload(
+                        vm.urlString, vm.fileName, vm.saveDirectory,
+                        vm.connectionCount, vm.parsedHeaders(),
+                        proxy?.url, proxy?.alias
+                    )
+                    dismiss()
+                }
+                .keyboardShortcut(.return, modifiers: [])
+                .buttonStyle(.borderedProminent)
+                .disabled(!vm.canDownload)
+            } else {
+                Button(String(localized: "添加 \(batchValidURLs.count) 个下载")) {
+                    let proxy = vm.proxyConfigs.first { $0.id == vm.selectedProxyID }
+                    onBatchDownload(
+                        batchValidURLs, vm.saveDirectory, vm.connectionCount,
+                        proxy?.url, proxy?.alias
+                    )
+                    dismiss()
+                }
+                .keyboardShortcut(.return, modifiers: [])
+                .buttonStyle(.borderedProminent)
+                .disabled(batchValidURLs.isEmpty)
             }
-            .keyboardShortcut(.escape, modifiers: [])
-
-            Button(String(localized: "下载")) {
-                onDownload(
-                    vm.urlString,
-                    vm.fileName,
-                    vm.saveDirectory,
-                    vm.connectionCount,
-                    vm.parsedHeaders(),
-                    vm.proxyConfigs.first(where: { $0.id == vm.selectedProxyID })?.url,
-                    vm.proxyConfigs.first(where: { $0.id == vm.selectedProxyID })?.alias
-                )
-                dismiss()
-            }
-            .keyboardShortcut(.return, modifiers: [])
-            .buttonStyle(.borderedProminent)
-            .disabled(!vm.canDownload)
         }
         .padding()
     }
@@ -256,17 +442,18 @@ private struct SheetBody: View {
         panel.canCreateDirectories = true
         panel.prompt = String(localized: "选择")
         panel.message = String(localized: "选择下载保存目录")
-
         if panel.runModal() == .OK, let url = panel.url {
             vm.saveDirectory = url.path()
         }
     }
+}
 
-    private func abbreviatedPath(_ path: String) -> String {
-        let home = FileManager.default.homeDirectoryForCurrentUser.path()
-        if path.hasPrefix(home) {
-            return "~" + path.dropFirst(home.count)
-        }
-        return path
+// MARK: - Shared Helpers
+
+private func abbreviatedPath(_ path: String) -> String {
+    let home = FileManager.default.homeDirectoryForCurrentUser.path()
+    if path.hasPrefix(home) {
+        return "~" + path.dropFirst(home.count)
     }
+    return path
 }

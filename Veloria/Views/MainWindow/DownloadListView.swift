@@ -9,8 +9,8 @@ struct DownloadListView: View {
     let filter: SidebarFilter
     @Binding var searchText: String
     @Binding var selectedItems: Set<UUID>
-    @Binding var showAddDownload: Bool
-    @Binding var showBatchAdd: Bool
+    @Binding var showAddDownloadSheet: Bool
+    @Binding var addDownloadSheetMode: AddDownloadSheetMode
     let onItemClick: (UUID) -> Void
     let onBackgroundClick: () -> Void
     @Environment(DownloadRuntimeStore.self) private var runtimeStore
@@ -346,18 +346,12 @@ struct DownloadListView: View {
     private var toolbarContent: some ToolbarContent {
         ToolbarItemGroup(placement: .navigation) {
             Button {
-                showAddDownload = true
+                addDownloadSheetMode = .link
+                showAddDownloadSheet = true
             } label: {
-                Label(String(localized: "添加链接"), systemImage: "plus")
+                Label(String(localized: "添加下载"), systemImage: "plus")
             }
-            .help(String(localized: "添加链接"))
-
-            Button {
-                showBatchAdd = true
-            } label: {
-                Label(String(localized: "批量添加"), systemImage: "list.bullet.rectangle")
-            }
-            .help(String(localized: "批量添加下载"))
+            .help(String(localized: "添加下载或切换到批量添加"))
 
             Button {
                 if hasVisibleSelection {

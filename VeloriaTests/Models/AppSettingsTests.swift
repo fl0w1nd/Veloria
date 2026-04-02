@@ -86,4 +86,18 @@ struct AppSettingsTests {
         #expect(AppSettings.formatSpeed(1_000_000) == "1.0 MB/s")
         #expect(AppSettings.formatSpeed(10 * 1_000_000) == "10.0 MB/s")
     }
+
+    @Test("add download sheet modes leave room for future types")
+    func addDownloadSheetModes() {
+        #expect(AddDownloadSheetMode.supportedModes == [.link, .batch])
+        #expect(AddDownloadSheetMode.allCases.contains(.torrent))
+    }
+
+    @Test("add download sheet notification keeps selected mode")
+    func addDownloadSheetNotification() {
+        let notification = Notification.addDownloadSheetRequest(mode: .batch)
+
+        #expect(notification.name == .addDownloadSheetRequested)
+        #expect(notification.addDownloadSheetMode == .batch)
+    }
 }

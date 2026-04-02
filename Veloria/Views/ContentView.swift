@@ -6,8 +6,8 @@ struct ContentView: View {
     @State private var selectedFilter: SidebarFilter = .all
     @State private var searchText = ""
     @State private var selectedItems = Set<UUID>()
-    @State private var showAddDownload = false
-    @State private var showBatchAdd = false
+    @State private var showAddDownloadSheet = false
+    @State private var addDownloadSheetMode: AddDownloadSheetMode = .link
     @State private var isDropTargeted = false
     @State private var errorMessage: String?
     @State private var showFlowPanel = true
@@ -29,8 +29,8 @@ struct ContentView: View {
                         filter: selectedFilter,
                         searchText: $searchText,
                         selectedItems: $selectedItems,
-                        showAddDownload: $showAddDownload,
-                        showBatchAdd: $showBatchAdd,
+                        showAddDownloadSheet: $showAddDownloadSheet,
+                        addDownloadSheetMode: $addDownloadSheetMode,
                         onItemClick: { itemID in
                             selectedItems = [itemID]
                             guard showFlowPanel else { return }
@@ -94,8 +94,9 @@ struct ContentView: View {
             prompt: String(localized: "搜索下载")
         )
         .frame(minWidth: 800, minHeight: 500)
-        .sheet(isPresented: $showAddDownload) {
-            AddDownloadSheet { url, fileName, saveDir, connections, headers, proxyURL, proxyAlias in
+        .sheet(isPresented: $showAddDownloadSheet) {
+            AddDownloadSheet(initialMode: addDownloadSheetMode) {
+                url, fileName, saveDir, connections, headers, proxyURL, proxyAlias in
                 Task {
                     await addDownload(
                         url: url,
@@ -107,31 +108,20 @@ struct ContentView: View {
                         proxyAlias: proxyAlias
                     )
                 }
-            }
-        }
-        .sheet(isPresented: $showBatchAdd) {
-            BatchAddSheet { urls, saveDir, connections, proxyURL, proxyAlias in
+            } onBatchDownload: { urls, saveDir, connections, proxyURL, proxyAlias in
                 Task {
-                    for url in urls {
-                        let fileName = URLMetadataService.extractFileName(from: url)
-                        await addDownload(
-                            url: url,
-                            fileName: fileName,
-                            saveDirectory: saveDir,
-                            connections: connections,
-                            headers: nil,
-                            proxyURL: proxyURL,
-                            proxyAlias: proxyAlias
-                        )
-                    }
+                    await addBatchDownloads(
+                        urls: urls,
+                        saveDirectory: saveDir,
+                        connections: connections,
+                        proxyURL: proxyURL,
+                        proxyAlias: proxyAlias
+                    )
                 }
             }
         }
-        .onReceive(NotificationCenter.default.publisher(for: .addURLRequested)) { _ in
-            showAddDownload = true
-        }
-        .onReceive(NotificationCenter.default.publisher(for: .batchAddRequested)) { _ in
-            showBatchAdd = true
+        .onReceive(NotificationCenter.default.publisher(for: .addDownloadSheetRequested)) { notification in
+            presentAddDownloadSheet(notification.addDownloadSheetMode ?? .link)
         }
         .onReceive(NotificationCenter.default.publisher(for: .toggleFlowPanel)) { _ in
             withAnimation(.easeInOut(duration: 0.25)) {
@@ -246,6 +236,33 @@ struct ContentView: View {
         } catch {
             errorMessage = error.localizedDescription
         }
+    }
+
+    @MainActor
+    private func addBatchDownloads(
+        urls: [String],
+        saveDirectory: String,
+        connections: Int,
+        proxyURL: String? = nil,
+        proxyAlias: String? = nil
+    ) async {
+        for url in urls {
+            let fileName = URLMetadataService.extractFileName(from: url)
+            await addDownload(
+                url: url,
+                fileName: fileName,
+                saveDirectory: saveDirectory,
+                connections: connections,
+                headers: nil,
+                proxyURL: proxyURL,
+                proxyAlias: proxyAlias
+            )
+        }
+    }
+
+    private func presentAddDownloadSheet(_ mode: AddDownloadSheetMode) {
+        addDownloadSheetMode = mode
+        showAddDownloadSheet = true
     }
 
     // MARK: - Duplicate Alert
