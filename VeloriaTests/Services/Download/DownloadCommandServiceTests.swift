@@ -292,4 +292,71 @@ struct DownloadCommandServiceTests {
         #expect(try repository.fetchItem(id: failed.id) == nil)
         #expect(try repository.fetchItem(id: active.id) != nil)
     }
+
+    @Test("findExistingTask returns active task with same URL")
+    func findExistingTaskReturnsActiveTask() {
+        var task = TaskRuntimeState(from: DownloadItem(
+            url: "https://example.com/file.zip",
+            fileName: "file.zip",
+            saveDirectory: "/tmp"
+        ))
+        task.status = .downloading
+        runtimeStore.register(task)
+
+        let found = service.findExistingTask(url: "https://example.com/file.zip")
+        #expect(found?.id == task.id)
+    }
+
+    @Test("findExistingTask returns paused task with same URL")
+    func findExistingTaskReturnsPausedTask() {
+        var task = TaskRuntimeState(from: DownloadItem(
+            url: "https://example.com/file.zip",
+            fileName: "file.zip",
+            saveDirectory: "/tmp"
+        ))
+        task.status = .paused
+        runtimeStore.register(task)
+
+        let found = service.findExistingTask(url: "https://example.com/file.zip")
+        #expect(found?.id == task.id)
+    }
+
+    @Test("findExistingTask ignores completed tasks")
+    func findExistingTaskIgnoresCompletedTasks() {
+        var task = TaskRuntimeState(from: DownloadItem(
+            url: "https://example.com/file.zip",
+            fileName: "file.zip",
+            saveDirectory: "/tmp"
+        ))
+        task.status = .completed
+        runtimeStore.register(task)
+
+        #expect(service.findExistingTask(url: "https://example.com/file.zip") == nil)
+    }
+
+    @Test("findExistingTask ignores failed tasks")
+    func findExistingTaskIgnoresFailedTasks() {
+        var task = TaskRuntimeState(from: DownloadItem(
+            url: "https://example.com/file.zip",
+            fileName: "file.zip",
+            saveDirectory: "/tmp"
+        ))
+        task.status = .failed
+        runtimeStore.register(task)
+
+        #expect(service.findExistingTask(url: "https://example.com/file.zip") == nil)
+    }
+
+    @Test("findExistingTask returns nil for different URL")
+    func findExistingTaskReturnsNilForDifferentURL() {
+        var task = TaskRuntimeState(from: DownloadItem(
+            url: "https://example.com/file.zip",
+            fileName: "file.zip",
+            saveDirectory: "/tmp"
+        ))
+        task.status = .downloading
+        runtimeStore.register(task)
+
+        #expect(service.findExistingTask(url: "https://other.com/file.zip") == nil)
+    }
 }

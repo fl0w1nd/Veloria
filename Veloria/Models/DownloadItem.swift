@@ -145,4 +145,14 @@ enum DownloadStatus: String, Codable, CaseIterable, Sendable {
         case .queued: "list.number"
         }
     }
+
+    /// Whether the task is still in progress (not a terminal state).
+    var isActive: Bool {
+        switch self {
+        case .downloading, .paused, .queued, .pending:
+            true
+        case .completed, .failed:
+            false
+        }
+    }
 }

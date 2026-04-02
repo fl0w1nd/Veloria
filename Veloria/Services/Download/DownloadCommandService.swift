@@ -108,6 +108,35 @@ final class DownloadCommandService {
         return runtimeTask
     }
 
+    /// Find an in-progress task with the same URL (for duplicate detection).
+    /// Only active tasks (downloading, paused, queued, pending) are considered;
+    /// completed and failed tasks are treated as history.
+    func findExistingTask(url: String) -> TaskRuntimeState? {
+        runtimeStore.tasks.values.first {
+            $0.url == url && $0.status.isActive
+        }
+    }
+
+    /// Generate a unique file name by appending `(1)`, `(2)`, … until no
+    /// conflict exists in the runtime store or on disk.
+    func generateUniqueFileName(baseName: String, in saveDirectory: String) -> String {
+        let ext = (baseName as NSString).pathExtension
+        let stem = (baseName as NSString).deletingPathExtension
+        let suffix = ext.isEmpty ? "" : ".\(ext)"
+
+        var index = 1
+        var candidate = "\(stem) (\(index))\(suffix)"
+        while runtimeStore.tasks.values.contains(where: {
+            $0.saveDirectory == saveDirectory && $0.fileName == candidate
+        }) || FileManager.default.fileExists(
+            atPath: (saveDirectory as NSString).appendingPathComponent(candidate)
+        ) {
+            index += 1
+            candidate = "\(stem) (\(index))\(suffix)"
+        }
+        return candidate
+    }
+
     // MARK: - Pause
 
     /// Pause a download by task ID.

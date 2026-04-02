@@ -11,6 +11,8 @@ struct ContentView: View {
     @State private var isDropTargeted = false
     @State private var errorMessage: String?
     @State private var showFlowPanel = true
+    @State private var duplicateTask: TaskRuntimeState?
+    @State private var pendingAddAction: (@MainActor () async -> Void)?
     @Environment(DownloadRuntimeStore.self) private var runtimeStore
     @Environment(DownloadCommandService.self) private var commandService
     @Environment(EngineSessionCoordinator.self) private var coordinator
@@ -164,6 +166,30 @@ struct ContentView: View {
         } message: {
             if let errorMessage { Text(errorMessage) }
         }
+        .alert(
+            String(localized: "任务已存在"),
+            isPresented: .init(
+                get: { duplicateTask != nil },
+                set: { if !$0 { duplicateTask = nil; pendingAddAction = nil } }
+            ),
+            presenting: duplicateTask
+        ) { _ in
+            Button(duplicatePrimaryTitle(for: duplicateTask?.status ?? .pending)) {
+                if let task = duplicateTask { handleDuplicatePrimary(task) }
+            }
+            Button(String(localized: "仍然添加")) {
+                let action = pendingAddAction
+                duplicateTask = nil
+                pendingAddAction = nil
+                Task { await action?() }
+            }
+            Button(String(localized: "取消"), role: .cancel) {
+                duplicateTask = nil
+                pendingAddAction = nil
+            }
+        } message: { task in
+            Text(duplicateMessage(for: task))
+        }
     }
 
     // MARK: - Download
@@ -182,6 +208,31 @@ struct ContentView: View {
             errorMessage = String(localized: "aria2 未连接，无法添加下载。请检查连接后重试。")
             return
         }
+
+        if let existing = commandService.findExistingTask(url: url) {
+            duplicateTask = existing
+            pendingAddAction = {
+                let uniqueName = commandService.generateUniqueFileName(
+                    baseName: fileName,
+                    in: saveDirectory
+                )
+                do {
+                    _ = try await commandService.addDownload(
+                        url: url,
+                        fileName: uniqueName,
+                        saveDirectory: saveDirectory,
+                        connectionCount: connections,
+                        customHeaders: headers,
+                        proxyURL: proxyURL,
+                        proxyAlias: proxyAlias
+                    )
+                } catch {
+                    errorMessage = error.localizedDescription
+                }
+            }
+            return
+        }
+
         do {
             _ = try await commandService.addDownload(
                 url: url,
@@ -194,6 +245,49 @@ struct ContentView: View {
             )
         } catch {
             errorMessage = error.localizedDescription
+        }
+    }
+
+    // MARK: - Duplicate Alert
+
+    private func handleDuplicatePrimary(_ task: TaskRuntimeState) {
+        switch task.status {
+        case .paused:
+            Task {
+                do {
+                    try await commandService.resumeDownload(id: task.id)
+                } catch {
+                    errorMessage = error.localizedDescription
+                }
+            }
+        default:
+            break
+        }
+        selectedItems = [task.id]
+        if showFlowPanel { flowViewModel.showTask(for: task.id) }
+        duplicateTask = nil
+    }
+
+    private func duplicatePrimaryTitle(for status: DownloadStatus) -> String {
+        return switch status {
+        case .paused:
+            String(localized: "继续下载")
+        case .downloading, .queued, .pending, .completed, .failed:
+            String(localized: "显示任务")
+        }
+    }
+
+    private func duplicateMessage(for task: TaskRuntimeState) -> String {
+        let name = task.fileName
+        return switch task.status {
+        case .downloading:
+            String(localized: "「\(name)」正在下载中。")
+        case .queued, .pending:
+            String(localized: "「\(name)」正在排队等待中。")
+        case .paused:
+            String(localized: "「\(name)」已暂停。")
+        case .completed, .failed:
+            String(localized: "「\(name)」\(task.status.displayName)。")
         }
     }
 

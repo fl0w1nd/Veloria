@@ -139,6 +139,19 @@ final class DownloadRuntimeStore {
             task.totalBytes = status.totalBytes
         }
 
+        if let actualPath = status.files?.first?.path, !actualPath.isEmpty {
+            let actualFileName = (actualPath as NSString).lastPathComponent
+            let actualDirectory = (actualPath as NSString).deletingLastPathComponent
+            if !actualFileName.isEmpty && actualFileName != task.fileName {
+                task.fileName = actualFileName
+                dirtyTaskIDs.insert(taskID)
+            }
+            if !actualDirectory.isEmpty && actualDirectory != task.saveDirectory {
+                task.saveDirectory = actualDirectory
+                dirtyTaskIDs.insert(taskID)
+            }
+        }
+
         if newStatus == .completed && task.completedAt == nil {
             task.completedAt = Date()
         }

@@ -153,6 +153,8 @@ class DownloadRepository {
             item.totalBytes = total
         }
         item.aria2Gid = state.aria2Gid
+        item.fileName = state.fileName
+        item.saveDirectory = state.saveDirectory
         item.retryCount = state.retryCount
         item.completedAt = state.completedAt
     }
