@@ -1,6 +1,7 @@
 import SwiftUI
+import SwiftData
 
-/// Bottom status bar: connection status, task counts, global speed.
+/// Bottom status bar: connection status, task counts, global speed, speed control.
 ///
 /// Reads entirely from `DownloadRuntimeStore` and `DownloadFlowViewModel`.
 /// No `@Query` — the runtime store is the single truth source.
@@ -8,6 +9,9 @@ struct StatusBarView: View {
     @Environment(DownloadRuntimeStore.self) private var runtimeStore
     @Environment(DownloadFlowViewModel.self) private var flowViewModel
     @Environment(EngineSessionCoordinator.self) private var coordinator
+    @Environment(\.modelContext) private var modelContext
+    @State private var showSpeedPopover = false
+    @State private var settings: AppSettings?
 
     private var totalDownloadSpeed: Int64 {
         flowViewModel.globalStat?.currentDownloadSpeed ?? 0
@@ -36,6 +40,10 @@ struct StatusBarView: View {
             )
             .foregroundStyle(.secondary)
             .font(.caption)
+
+            separator
+
+            speedLimitButton
 
             Spacer()
 
@@ -82,6 +90,41 @@ struct StatusBarView: View {
         .padding(.horizontal, 12)
         .padding(.vertical, 5)
         .background(.bar)
+        .task {
+            settings = try? AppSettings.current(in: modelContext)
+        }
+    }
+
+    // MARK: - Speed Limit Button
+
+    private var speedModeLabel: String {
+        guard let settings else { return String(localized: "默认") }
+        if let presetID = settings.activeSpeedPresetID,
+           let preset = settings.speedPresets.first(where: { $0.id == presetID }) {
+            return preset.name
+        }
+        return String(localized: "默认")
+    }
+
+    private var speedLimitButton: some View {
+        Button {
+            showSpeedPopover.toggle()
+        } label: {
+            HStack(spacing: 3) {
+                Image(systemName: "gauge.with.needle.fill")
+                    .font(.caption)
+                    .foregroundStyle(.orange)
+                    .symbolRenderingMode(.hierarchical)
+                Text(speedModeLabel)
+                    .font(.caption)
+                    .foregroundStyle(.secondary)
+            }
+        }
+        .buttonStyle(.borderless)
+        .help(String(localized: "速度限制"))
+        .popover(isPresented: $showSpeedPopover, arrowEdge: .top) {
+            SpeedLimitPopover()
+        }
     }
 
     // MARK: - Connection Indicator

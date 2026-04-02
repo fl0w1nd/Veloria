@@ -29,11 +29,13 @@
 		4DF58261D4CB4BA882BA7186 /* DownloadListView.swift in Sources */ = {isa = PBXBuildFile; fileRef = E5FACE7F4C8956985D646CFA /* DownloadListView.swift */; };
 		51D1EE4EE827D2F569784212 /* ProxyConfig.swift in Sources */ = {isa = PBXBuildFile; fileRef = A054187EB08513C304A6C31B /* ProxyConfig.swift */; };
 		53760B702C6AD4B23D8C4721 /* DownloadServiceTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 551CFBE8FEEB1F51A64CAA45 /* DownloadServiceTests.swift */; };
+		550593D2CF1330CB5FD72109 /* SpeedLimitPopover.swift in Sources */ = {isa = PBXBuildFile; fileRef = B4C21D684F8A2B76765E884E /* SpeedLimitPopover.swift */; };
 		5556FA3948D13FEE503E4089 /* AddDownloadSheet.swift in Sources */ = {isa = PBXBuildFile; fileRef = 2A5DA871DCD8E7CA6F3BA419 /* AddDownloadSheet.swift */; };
 		56F2767E1E4116B9EAAF9BE9 /* SidebarView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 0A1AA4E894C3748091C3D6D7 /* SidebarView.swift */; };
 		57C97762FEB9EEB53A531A0C /* SparklineChart.swift in Sources */ = {isa = PBXBuildFile; fileRef = FDD2453B9665155DAAF64324 /* SparklineChart.swift */; };
 		59C38819102636CB5BEABA7E /* NotificationService.swift in Sources */ = {isa = PBXBuildFile; fileRef = 253337542E7075C68FAB9D8D /* NotificationService.swift */; };
 		5A0A22B31303BBBAF8D43856 /* VeloriaApp.swift in Sources */ = {isa = PBXBuildFile; fileRef = 438B89F7BA1453532AF16B70 /* VeloriaApp.swift */; };
+		5B4FB66F281ABAAFAA24E0F0 /* SpeedPreset.swift in Sources */ = {isa = PBXBuildFile; fileRef = A5AF2A3AA0F507F81F941F49 /* SpeedPreset.swift */; };
 		5C3BCAEEF00FCC21F40816DB /* PieceMapView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 34B973914DF646633E516369 /* PieceMapView.swift */; };
 		5FCAFB6551C50B6DF2DA1465 /* Aria2Models.swift in Sources */ = {isa = PBXBuildFile; fileRef = FDE59FC553A7212496A42A29 /* Aria2Models.swift */; };
 		60DA74381F59691A4B8829CF /* AppSettingsTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 408CE0272182E3226B8FBF58 /* AppSettingsTests.swift */; };
@@ -151,8 +153,10 @@
 		A1941ED255614B4754F2A084 /* Aria2Error.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Aria2Error.swift; sourceTree = "<group>"; };
 		A3DAAA7AF0FEA346131D63F9 /* FileTypeIcon.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = FileTypeIcon.swift; sourceTree = "<group>"; };
 		A55BA8848F3A203F979A274F /* BatchAddSheet.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = BatchAddSheet.swift; sourceTree = "<group>"; };
+		A5AF2A3AA0F507F81F941F49 /* SpeedPreset.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SpeedPreset.swift; sourceTree = "<group>"; };
 		AA9F4E9BB4AB64AF0AEE2328 /* MockAria2RPCClient.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MockAria2RPCClient.swift; sourceTree = "<group>"; };
 		AC16101854B9B62A31112972 /* EngineSessionCoordinatorTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = EngineSessionCoordinatorTests.swift; sourceTree = "<group>"; };
+		B4C21D684F8A2B76765E884E /* SpeedLimitPopover.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SpeedLimitPopover.swift; sourceTree = "<group>"; };
 		B6225D7F029202DE562937B8 /* DownloadFlowViewModelTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DownloadFlowViewModelTests.swift; sourceTree = "<group>"; };
 		C2FFE0CFE54BEC74F59CFBB7 /* BitfieldParser.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = BitfieldParser.swift; sourceTree = "<group>"; };
 		C4E20E816834CB5E9C852DC5 /* BitfieldParserTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = BitfieldParserTests.swift; sourceTree = "<group>"; };
@@ -251,6 +255,7 @@
 				1177C37DF3D3780D04FE0918 /* EngineProfile.swift */,
 				A054187EB08513C304A6C31B /* ProxyConfig.swift */,
 				533A63C34A16C441BF3BECB5 /* SidebarFilter.swift */,
+				A5AF2A3AA0F507F81F941F49 /* SpeedPreset.swift */,
 				1C350A19CE854C04E0204A9F /* TaskRuntimeState.swift */,
 				F608E909D94E4128C22441F8 /* TimeSeriesBuffer.swift */,
 			);
@@ -416,6 +421,7 @@
 				A3DAAA7AF0FEA346131D63F9 /* FileTypeIcon.swift */,
 				34B973914DF646633E516369 /* PieceMapView.swift */,
 				FDD2453B9665155DAAF64324 /* SparklineChart.swift */,
+				B4C21D684F8A2B76765E884E /* SpeedLimitPopover.swift */,
 				6DFD2A02977C82FAEF7593A6 /* StatCard.swift */,
 				A0E05A54E9D8680BD9721289 /* StatusBarView.swift */,
 			);
@@ -657,6 +663,8 @@
 				85B34308C0A184B0B93003D4 /* SidebarFilter.swift in Sources */,
 				56F2767E1E4116B9EAAF9BE9 /* SidebarView.swift in Sources */,
 				57C97762FEB9EEB53A531A0C /* SparklineChart.swift in Sources */,
+				550593D2CF1330CB5FD72109 /* SpeedLimitPopover.swift in Sources */,
+				5B4FB66F281ABAAFAA24E0F0 /* SpeedPreset.swift in Sources */,
 				1EF07129C4B6283EAEBC6A4F /* SpeedSettingsTab.swift in Sources */,
 				A5741D2CDE7197C309B5765A /* StatCard.swift in Sources */,
 				DCE8E83664F9F659600A7597 /* StatusBarView.swift in Sources */,

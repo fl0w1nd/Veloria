@@ -38,6 +38,9 @@
     "https://example.com/file1.zip\nhttps://example.com/file2.zip" : {
 
     },
+    "MB/s" : {
+
+    },
     "User-Agent" : {
 
     },

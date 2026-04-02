@@ -81,6 +81,8 @@ struct AdvancedSettingsTab: View {
         settings.autoRetryCount = defaults.autoRetryCount
         settings.maxDownloadSpeed = defaults.maxDownloadSpeed
         settings.maxUploadSpeed = defaults.maxUploadSpeed
+        settings.speedPresets = defaults.speedPresets
+        settings.activeSpeedPresetID = defaults.activeSpeedPresetID
         settings.rpcPort = defaults.rpcPort
         settings.userAgent = defaults.userAgent
         NotificationCenter.default.post(

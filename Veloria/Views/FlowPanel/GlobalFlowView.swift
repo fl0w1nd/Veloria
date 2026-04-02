@@ -319,33 +319,48 @@ struct GlobalFlowView: View {
                 .padding(.bottom, 2)
 
             if let settings = try? coordinator.repository.currentSettings() {
-                sessionRow(
-                    icon: "arrow.down.to.line.compact",
-                    label: String(localized: "并发下载"),
-                    value: "\(settings.maxConcurrentDownloads)"
-                )
-
-                sessionRow(
-                    icon: "speedometer",
-                    label: String(localized: "下载限速"),
-                    value: AppSettings.formatSpeed(settings.maxDownloadSpeed)
-                )
-
-                if settings.maxUploadSpeed > 0 || viewModel.peakUploadSpeed > 0 {
-                    sessionRow(
-                        icon: "speedometer",
-                        label: String(localized: "上传限速"),
-                        value: AppSettings.formatSpeed(settings.maxUploadSpeed)
-                    )
-                }
-
-                sessionRow(
-                    icon: "point.3.connected.trianglepath.dotted",
-                    label: String(localized: "单任务连接"),
-                    value: "\(settings.defaultConnectionCount)"
-                )
+                engineConfigRows(settings)
             }
         }
+    }
+
+    private func effectiveSpeeds(for settings: AppSettings) -> (download: Int64, upload: Int64) {
+        if let presetID = settings.activeSpeedPresetID,
+           let preset = settings.speedPresets.first(where: { $0.id == presetID }) {
+            return (preset.maxDownloadSpeed, preset.maxUploadSpeed)
+        }
+        return (settings.maxDownloadSpeed, settings.maxUploadSpeed)
+    }
+
+    @ViewBuilder
+    private func engineConfigRows(_ settings: AppSettings) -> some View {
+        let speeds = effectiveSpeeds(for: settings)
+
+        sessionRow(
+            icon: "arrow.down.to.line.compact",
+            label: String(localized: "并发下载"),
+            value: "\(settings.maxConcurrentDownloads)"
+        )
+
+        sessionRow(
+            icon: "speedometer",
+            label: String(localized: "下载限速"),
+            value: AppSettings.formatSpeed(speeds.download)
+        )
+
+        if speeds.upload > 0 || viewModel.peakUploadSpeed > 0 {
+            sessionRow(
+                icon: "speedometer",
+                label: String(localized: "上传限速"),
+                value: AppSettings.formatSpeed(speeds.upload)
+            )
+        }
+
+        sessionRow(
+            icon: "point.3.connected.trianglepath.dotted",
+            label: String(localized: "单任务连接"),
+            value: "\(settings.defaultConnectionCount)"
+        )
     }
 
     // MARK: - Helpers

@@ -40,6 +40,12 @@ final class AppSettings {
     /// Global max upload speed in bytes/sec. 0 = unlimited.
     var maxUploadSpeed: Int64 = 0
 
+    /// User-defined speed limit presets.
+    var speedPresets: [SpeedPreset] = []
+
+    /// ID of the currently active speed preset, or nil for custom values.
+    var activeSpeedPresetID: UUID? = nil
+
     // MARK: - Cumulative Statistics
 
     /// Total bytes downloaded across all app sessions.
